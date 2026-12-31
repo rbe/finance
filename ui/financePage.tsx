@@ -1,10 +1,12 @@
 import type { SubsystemPageProps } from "@rbe/orgme-contract";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useMemo, useState, type ComponentType } from "react";
+import { Suspense, useMemo, useState, type ComponentType } from "react";
 import { FailedWrites } from "./components/FailedWrites.tsx";
 import { initialLanguage, LanguageProvider } from "./language.ts";
 import { createLedgerApi, LedgerApiProvider } from "./lib/ledgerApi.ts";
 import { financeQueryClient } from "./lib/queryClient.ts";
+
+const LOADING = { de: "Wird geladen…", en: "Loading…" };
 
 /**
  * A view as a page of the UI package (rule 9 of rbe/orgme-contract): with the
@@ -21,7 +23,9 @@ export function financePage(View: ComponentType): ComponentType<SubsystemPagePro
         <LedgerApiProvider value={api}>
           <LanguageProvider value={shown}>
             <div lang={shown} className="fin">
-              <View />
+              <Suspense fallback={<p role="status">{LOADING[shown]}</p>}>
+                <View />
+              </Suspense>
               <FailedWrites />
             </div>
           </LanguageProvider>
