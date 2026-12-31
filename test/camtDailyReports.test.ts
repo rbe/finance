@@ -1,4 +1,4 @@
-// id: ADR-0003, ADR-0013, ADR-0019, ADR-2026-12-31-z99
+// id: ADR-0003 ADR-0013 ADR-0019 ADR-2026-12-31-z99
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

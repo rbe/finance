@@ -42,4 +42,26 @@ Decided: nothing without the owner.
 
 ## Review
 
-Not invoked yet.
+An independent reviewer read the change, and a second one read the fixes. The checks:
+
+- security: test files and one sentence of an ADR. No secret, no listener outside the test.
+- privacy: the check agent found nothing in the diff, and no evident real bank data in the older fixtures and documents.
+- ux-ui-design: does not apply, no screen changes.
+- api-design: does not apply, no route and no export changes.
+- observability: does not apply, the program does not change.
+- performance: does not apply, the program does not change.
+- methods, names, and pattern: one table of bookings and small functions that write the XML. The test reads the XML only through the parser and the routes.
+
+Findings, all fixed in this change: the first version copied details of the replaced numbers and booking texts of the old export, the rule on bank data did not name dates and patterns, two tests repeated others, some fields had no assertion, and one request did not check its status.
+
+Gates: `make gates` passed, with 873 tests and no skipped test. `make integration` has no test in this project.
+
+Left alone: the older files in `test/fixtures/`. Their texts call them invented, and no uncommon amount in them occurs in the old account export. The card and depot files have no real counterpart to compare with.
+
+- plan: proven: each daily report adds up and the days chain, `test/camtDailyReports.test.ts`.
+- plan: proven: two equal purchases on one day stay two bookings, `test/camtDailyReports.test.ts`.
+- plan: proven: a picked neutral category and an own account number keep a booking out of income and expense, `test/camtDailyReports.test.ts`.
+- plan: proven: a booking counts in the month of its booking date, `test/camtDailyReports.test.ts`.
+- plan: proven: no amount, date, or pattern comes from a real account, a comparison of `test/inventedGirokonto.ts` with the old export found no uncommon amount and no date in common, and rule 3 is in `docs/adr/ADR-2026-12-31-z99.md`.
+
+regression: none, this change fixes no fault.
