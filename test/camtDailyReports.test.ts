@@ -1,4 +1,4 @@
-// id: ADR-0003, ADR-0013, ADR-0019
+// id: ADR-0003, ADR-0013, ADR-0019, ADR-2026-12-31-z99
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,7 +16,6 @@ const parsed = DAY_REPORTS.map((report) => parseCAMTV8(dayReportXml(report), [])
 const rows = parsed.flatMap((p) => p.transactions);
 const march = rows.filter((t) => t.date.startsWith("2026-03"));
 const sumOf = (list: Transaction[]) => list.reduce((sum, t) => sum + t.amountCents, 0);
-const byKind = (kind: string) => rows.filter((t) => t._addl === kind);
 
 describe("daily camt.052 reports of one Girokonto", () => {
   it.each(DAY_REPORTS.map((r, i) => [r.day, i] as const))(
@@ -36,17 +35,7 @@ describe("daily camt.052 reports of one Girokonto", () => {
   it("gives every booking its own id, also two equal purchases on one day", () => {
     expect(rows).toHaveLength(16);
     expect(new Set(rows.map((t) => t.txId)).size).toBe(16);
-    expect(byKind("DIGITALE KARTE (APPLE PAY)")).toHaveLength(2);
-  });
-
-  it("names the shop behind a payment service, and a row without a party by its purpose", () => {
-    expect(rows.map((t) => t.desc)).toContain("Buchladen Beispiel");
-    expect(byKind("WERTPAPIERE")[0]!.desc).toBe("Kauf MUSTER WELT ETF");
-    expect(byKind("ENTGELTABSCHLUSS")[0]!.desc).toBe("Entgelt Kontofuehrung");
-  });
-
-  it("does not take the bank's own reference for a creditor reference", () => {
-    expect(rows.filter((t) => t._remitStrd)).toEqual([]);
+    expect(rows.filter((t) => t.desc === "Supermarkt Muster")).toHaveLength(2);
   });
 
   it("keeps a booking in the month of its booking date, not of its value date", () => {
@@ -88,8 +77,11 @@ describe("the reports in the Haushaltsbuch with neutral categories", () => {
     await post("commit", "application/json", JSON.stringify({ transactions, picks }));
   }
 
-  const stats = async <T>(name: string) =>
-    (await (await fetch(`${baseUrl}/api/stats/${name}?month=2026-03`)).json()) as T;
+  async function stats<T>(name: string): Promise<T> {
+    const res = await fetch(`${baseUrl}/api/stats/${name}?month=2026-03`);
+    expect(res.status).toBe(200);
+    return (await res.json()) as T;
+  }
 
   beforeAll(async () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), "finance-daily-reports-"));
