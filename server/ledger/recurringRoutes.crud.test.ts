@@ -316,6 +316,8 @@ describe("Abo keys: ignore, reminder, recategorize", () => {
   it.each([
     ["/ignore", {}, "key fehlt — bitte ein Abo auswählen"],
     ["/reminder", { date: "2026-12-01" }, "key fehlt — bitte ein Abo auswählen"],
+    ["/ignore", { key: ["spotify ab"] }, "key fehlt — bitte ein Abo auswählen"],
+    ["/reminder", { key: "spotify ab", date: "bald" }, "Datum muss das Format YYYY-MM-DD haben"],
     [
       "/recategorize",
       { key: "spotify ab" },

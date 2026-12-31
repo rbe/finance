@@ -4,6 +4,7 @@ import { readMetaMonth, writeMetaMonth } from "./meta.ts";
 import { autoCategory, counterpartyIban } from "../../shared/ledger/categorize.ts";
 import type { CatRule } from "../../shared/ledger/categorize.ts";
 import type { CatSource, RecurringRule, Transaction, TxMeta } from "../../shared/kernel/types.ts";
+import { logFailure } from "../core/logFailure.ts";
 
 /**
  * Who most likely set a category written before `TxMeta.catSource` existed
@@ -69,7 +70,7 @@ export function labelCategorySources(): number {
       readRuleList<RecurringRule>("fdv2_recurring_rules"),
     ];
   } catch (e) {
-    console.error("[ledger] Category origins not labelled: rules unreadable", e);
+    logFailure("[ledger] Category origins not labelled, rules unreadable", e);
     return 0;
   }
   const [catRules, recurringRules] = lists;
@@ -96,7 +97,7 @@ export function labelCategorySources(): number {
       });
       if (changed) writeMetaMonth(month, next);
     } catch (e) {
-      console.error(`[ledger] Category origins in ${month} not labelled`, e);
+      logFailure(`[ledger] Category origins in ${month} not labelled`, e);
     }
   }
   if (labelled > 0) {

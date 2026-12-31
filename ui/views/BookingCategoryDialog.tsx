@@ -12,19 +12,13 @@ import { DynIcon } from "../lib/icons.tsx";
 import { invalidateLedgerData, ledgerKeys, useLedgerApi } from "../lib/ledgerApi.ts";
 import { useCatRulesQuery } from "../lib/ledgerQueries.ts";
 import { signClass } from "./BookingList.tsx";
+import { withKeyword } from "./CategoryRules.ts";
 import { TEXTS } from "./Haushaltsbuch.texts.ts";
 
 interface Choice {
   cat: string;
   /** Empty means: add no keyword to the rules. */
   keyword: string;
-}
-
-function withKeyword(rules: CatRule[], { cat, keyword }: Choice): CatRule[] {
-  if (!rules.some((rule) => rule.cat === cat)) return [...rules, { cat, kw: [keyword] }];
-  return rules.map((rule) =>
-    rule.cat === cat && !rule.kw.includes(keyword) ? { ...rule, kw: [...rule.kw, keyword] } : rule,
-  );
 }
 
 function useRecategorize(row: TxRow, onDone: () => void) {
@@ -35,7 +29,7 @@ function useRecategorize(row: TxRow, onDone: () => void) {
     mutationFn: async (choice: Choice) => {
       await api.tx.patchMeta(row.date.slice(0, 7), row.txId, { catOverride: choice.cat });
       if (!choice.keyword) return;
-      await api.catRules.set(withKeyword(await api.catRules.get(), choice));
+      await api.catRules.set(withKeyword(await api.catRules.get(), choice.cat, choice.keyword));
     },
     onSuccess: async () => {
       onDone();

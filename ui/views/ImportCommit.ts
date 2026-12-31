@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ImportCommitRequest } from "../../shared/kernel/types.ts";
 import { invalidateLedgerData, useLedgerApi, type LedgerApi } from "../lib/ledgerApi.ts";
 import type { ImportBatch } from "./ImportFiles.ts";
@@ -7,7 +7,6 @@ import { suggestedCategory, type ImportSelection } from "./ImportSelection.ts";
 
 /** Rows per `POST /api/import/commit`, far below the 10 MB body limit. */
 const BATCH_ROWS = 1000;
-const DONE_MS = 3000;
 
 /** A part that was not stored: a month that the server named, or a whole request. */
 export type CommitFailure = { month: string; reason: string } | { error: unknown };
@@ -69,22 +68,12 @@ async function send(api: LedgerApi, requests: ImportCommitRequest[]): Promise<Co
   return result;
 }
 
-/** Takes the message of a finished import away after a moment. */
-function useShortly<T>(): [T | null, (value: T | null) => void] {
-  const [value, setValue] = useState<T | null>(null);
-  useEffect(() => {
-    if (value === null) return;
-    const timer = setTimeout(() => setValue(null), DONE_MS);
-    return () => clearTimeout(timer);
-  }, [value]);
-  return [value, setValue];
-}
-
 export function useCommitImport(onStored: () => void) {
   const api = useLedgerApi();
   const qc = useQueryClient();
   const [failures, setFailures] = useState<CommitFailure[]>([]);
-  const [done, setDone] = useShortly<Omit<CommitResult, "failures">>();
+  // Stays until the next files or import, because it holds the focus.
+  const [done, setDone] = useState<Omit<CommitResult, "failures"> | null>(null);
   const mutation = useMutation({
     meta: { errorHandledLocally: true },
     mutationFn: (input: CommitInput) => send(api, requestsOf(input)),
@@ -108,5 +97,11 @@ export function useCommitImport(onStored: () => void) {
     mutation.mutate(input);
   }
 
-  return { commit, failures, done, pending: mutation.isPending };
+  return {
+    commit,
+    failures,
+    done,
+    dismiss: () => setDone(null),
+    pending: mutation.isPending,
+  };
 }

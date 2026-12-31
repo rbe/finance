@@ -1,9 +1,10 @@
-import { Badge, Btn, Card, ChipGroup, EmptyState, PageHead } from "@rbe/orgme-ui";
+import { Badge, Card, ChipGroup, EmptyState, PageHead } from "@rbe/orgme-ui";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { fmtCents, fmtDate } from "../../shared/kernel/format.ts";
 import type { Category, TransactionsStats, TxRow } from "../../shared/kernel/types.ts";
 import { Alert } from "../components/Alert.tsx";
+import { CategoriesFailed } from "../components/CategoriesFailed.tsx";
 import { Loaded } from "../components/Loaded.tsx";
 import { MonthPicker } from "../components/MonthPicker.tsx";
 import { NeutralLine } from "../components/NeutralLine.tsx";
@@ -15,7 +16,7 @@ import { useMonthNames } from "../lib/monthNames.ts";
 import { links } from "../lib/links.ts";
 import { BookingAddForm, useAddBooking } from "./BookingAddForm.tsx";
 import { BookingCategoryDialog } from "./BookingCategoryDialog.tsx";
-import { useDeleteBooking, type DeleteBooking } from "./BookingDelete.tsx";
+import { useDeleteBooking, useFocusAfterDelete, type DeleteBooking } from "./BookingDelete.tsx";
 import { BookingList, signClass } from "./BookingList.tsx";
 import { TEXTS } from "./Haushaltsbuch.texts.ts";
 import "./bookings.css";
@@ -99,9 +100,12 @@ interface MonthCardProps {
 function MonthCard({ stats, cats, deletion, onRecategorize }: MonthCardProps) {
   const t = useTexts(TEXTS);
   const { short } = useMonthNames();
+  const list = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focused = useFocusAfterDelete(deletion, { groups: stats.groups, list, heading });
   return (
     <Card>
-      <h2 className="fin-buch-head">
+      <h2 className="fin-buch-head" ref={heading} tabIndex={-1}>
         <span>
           {t.count(stats.totalCount)}
           {stats.month && ` · ${short(stats.month)}`}
@@ -117,11 +121,11 @@ function MonthCard({ stats, cats, deletion, onRecategorize }: MonthCardProps) {
           {t.empty} <a href={links.import}>{t.toImport}</a>
         </EmptyState>
       ) : (
-        <div>
+        <div ref={list}>
           <BookingList
             groups={stats.groups}
             cats={cats}
-            deletion={deletion}
+            deletion={focused}
             markNeutral
             onRecategorize={onRecategorize}
           />
@@ -149,13 +153,15 @@ export function Haushaltsbuch() {
   const [filters, setFilters] = useState<Filters>({ type: "all", cat: "all", q: "" });
   const [recategorized, setRecategorized] = useState<TxRow | null>(null);
   const { query, setFilterMonth } = useBookings(filters);
-  const entry = useAddBooking(cats);
+  const opener = useRef<HTMLButtonElement>(null);
+  const entry = useAddBooking(cats, opener);
   const deletion = useDeleteBooking();
 
   return (
     <div className="fin-page">
       <PageHead title={t.title} sub={t.sub} />
       <Alert messages={deletion.failures} />
+      <CategoriesFailed />
       <div className="fin-toolbar fin-buch-toolbar">
         {query.data && (
           <MonthPicker
@@ -169,7 +175,14 @@ export function Haushaltsbuch() {
           onChange={(patch) => setFilters((previous) => ({ ...previous, ...patch }))}
           cats={cats}
         />
-        <Btn onClick={entry.toggle}>{t.addEntry}</Btn>
+        <button
+          type="button"
+          ref={opener}
+          className="ui-btn ui-btn--primary"
+          onClick={entry.toggle}
+        >
+          {t.addEntry}
+        </button>
       </div>
       {entry.open && <BookingAddForm entry={entry} cats={cats} />}
       <Loaded query={query}>

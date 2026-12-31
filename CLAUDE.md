@@ -18,6 +18,6 @@ This project ships as a container image, with a manual publish.
 [ADR-2026-12-31-z99](docs/adr/ADR-2026-12-31-z99.md) holds the choices of this subsystem. A change of a route changes `shared/openapi.json` in the same commit. The pipeline facts are in `docs/pipeline-rules.md`.
 
 - The repository is public. Never put a real booking, account number, name, or amount into a file, a test, or a commit message.
-- The assistant tools may manage all finance data, but they only read bookings ([ADR-0007](docs/adr/ADR-0007.md)).
+- The assistant tools may manage all finance data, but they only read the bank data of a booking. They may set its category, its note, and "hide from totals" ([ADR-0007](docs/adr/ADR-0007.md)).
 
 @.claude/skills/r-project-setup/rules.md

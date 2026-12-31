@@ -19,6 +19,8 @@ const de = {
   dropHint:
     "ISO 20022 CAMT, eine oder mehrere XML-Dateien gleichzeitig. Kreditkarten-Umsätze als CSV (umsatz-….csv). Depot-Kontoumsätze als CSV.",
   choose: "Dateien auswählen",
+  reading: "Dateien werden gelesen…",
+  unsupported: (name: string) => `${name}: keine XML- oder CSV-Datei`,
   count: (n: number) => (n === 1 ? "1 Transaktion" : `${n} Transaktionen`),
   importAll: "Alle importieren",
   importing: "Wird importiert…",
@@ -67,6 +69,8 @@ export const TEXTS: Record<Language, typeof de> = {
     dropHint:
       "ISO 20022 CAMT, one or several XML files at once. Credit card transactions as CSV (umsatz-….csv). Transactions of the depot account as CSV.",
     choose: "Choose files",
+    reading: "Reading files…",
+    unsupported: (name) => `${name}: not an XML or CSV file`,
     count: (n) => (n === 1 ? "1 transaction" : `${n} transactions`),
     importAll: "Import all",
     importing: "Importing…",

@@ -218,7 +218,7 @@ export function createDepotTools() {
       description:
         "One security by ISIN: its figures, costs, dividends per year and its bookings (date, kind, quantity, amount).",
       schema: z.object({
-        isin: z.string().describe("The ISIN, e.g. DE0007164600"),
+        isin: z.string().max(12).describe("The ISIN, e.g. DE0007164600"),
       }),
     },
   );
@@ -238,11 +238,11 @@ export function createDepotTools() {
       description:
         "What-if for a held security (buy or sale) or a watched one (buy only), at a price, before tax. Stores nothing. Numbers are German decimals as text, e.g. '4' or '30,50'.",
       schema: z.object({
-        isin: z.string(),
+        isin: z.string().max(12),
         side: z.enum(["buy", "sell"]),
-        quantity: z.string().describe("Number of shares, e.g. '4' or '0,5'"),
-        price: z.string().describe("Price per share in EUR, e.g. '30,50'"),
-        fee: z.string().optional().describe("Order fee in EUR, e.g. '1,00'"),
+        quantity: z.string().max(30).describe("Number of shares, e.g. '4' or '0,5'"),
+        price: z.string().max(30).describe("Price per share in EUR, e.g. '30,50'"),
+        fee: z.string().max(30).optional().describe("Order fee in EUR, e.g. '1,00'"),
       }),
     },
   );

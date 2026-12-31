@@ -17,19 +17,21 @@ export interface AboHandlers {
 interface ActionProps {
   item: RecurringItem;
   label: string;
+  /** What the accessible name says, if it says more than the label. */
+  name?: string;
   on?: boolean;
   onClick: () => void;
   children: ReactNode;
 }
 
-function Action({ item, label, on = false, onClick, children }: ActionProps) {
+function Action({ item, label, name = label, on = false, onClick, children }: ActionProps) {
   const t = useTexts(TEXTS);
   return (
     <button
       type="button"
       className={`ui-btn ui-btn--secondary ui-btn--sm${on ? " fin-abo-action--on" : ""}`}
-      title={label}
-      aria-label={t.forItem(label, item.desc)}
+      title={name}
+      aria-label={t.forItem(name, item.desc)}
       onClick={onClick}
     >
       {children}
@@ -75,10 +77,11 @@ export function AboActions({ item, direction, hasRule, on }: AboActionsProps) {
       <Action
         item={item}
         label={hasRule ? t.editRule[direction] : t.createRule[direction]}
+        name={hasRule ? `${t.editRule[direction]} (${t.ruleExists})` : undefined}
         on={hasRule}
         onClick={() => on.editRule(item, direction)}
       >
-        <Pin size={14} aria-hidden="true" />
+        <Pin size={14} fill={hasRule ? "currentColor" : "none"} aria-hidden="true" />
       </Action>
       <Action item={item} label={t.ignore} onClick={() => on.ignore(item)}>
         <EyeOff size={14} aria-hidden="true" />

@@ -48,7 +48,9 @@ const OWN_ACCOUNT_RULE: CatRule = {
   kw: [CARD_BILL_MARKER, DEPOT_TRADE_MARKER, DEPOT_DEPOSIT_DESC, "Depot-Übertrag"],
 };
 
-const STREAMING_RULE: CatRule = { cat: "sub", kw: ["Musterflix"] };
+/** The invented streaming service joins the seeded keywords of its category. */
+const withStreaming = (rule: CatRule): CatRule =>
+  rule.cat === "sub" ? { ...rule, kw: [...rule.kw, "musterflix"] } : rule;
 
 function rentRule(today: string): RecurringRule {
   const twoYearsAgo = Number(today.slice(0, 4)) - 2;
@@ -76,8 +78,8 @@ const seededList = <T>(key: string) => JSON.parse(kvGet(key) ?? "[]") as T[];
 
 function writeRules(today: string): void {
   seedDefaults();
-  // In front of the seeded rules, because the first keyword match wins.
-  const catRules = [OWN_ACCOUNT_RULE, STREAMING_RULE, ...seededList<CatRule>("fdv2_cat_rules")];
+  // The own accounts stand first, because the first keyword match wins.
+  const catRules = [OWN_ACCOUNT_RULE, ...seededList<CatRule>("fdv2_cat_rules").map(withStreaming)];
   const cats = [...seededList<Category>("fdv2_cats"), OWN_ACCOUNTS];
   kvSet("fdv2_cat_rules", JSON.stringify(catRules));
   kvSet("fdv2_cats", JSON.stringify(cats));

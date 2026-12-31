@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTexts } from "../language.ts";
 import { TEXTS } from "./Einstellungen.texts.ts";
 
@@ -38,10 +38,35 @@ interface CategoryKeywordsProps {
   drag?: KeywordDrag;
 }
 
+/**
+ * Moves the focus after a keyword is gone: to the next one, else to the field
+ * for a new one.
+ */
+function useFocusAfterRemoval(count: number) {
+  const list = useRef<HTMLDivElement>(null);
+  const removed = useRef<number | null>(null);
+  useEffect(() => {
+    const index = removed.current;
+    if (index === null) return;
+    removed.current = null;
+    const next = list.current?.querySelectorAll("button")[index];
+    (next ?? list.current?.querySelector("input"))?.focus();
+  }, [count]);
+  const note = (index: number) => {
+    removed.current = index;
+  };
+  return { list, note };
+}
+
 export function CategoryKeywords({ name, keywords, onAdd, onRemove, drag }: CategoryKeywordsProps) {
   const t = useTexts(TEXTS);
+  const { list, note } = useFocusAfterRemoval(keywords.length);
+  const remove = (index: number) => {
+    note(index);
+    onRemove(index);
+  };
   return (
-    <div className="fin-settings-keywords">
+    <div ref={list} className="fin-settings-keywords">
       {keywords.map((keyword, index) => (
         <span
           key={keyword + index}
@@ -58,7 +83,7 @@ export function CategoryKeywords({ name, keywords, onAdd, onRemove, drag }: Cate
             type="button"
             title={t.remove}
             aria-label={t.removeKeyword(keyword)}
-            onClick={() => onRemove(index)}
+            onClick={() => remove(index)}
           >
             <X size={12} aria-hidden="true" />
           </button>

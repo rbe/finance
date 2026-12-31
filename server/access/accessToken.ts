@@ -9,12 +9,10 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { StartError } from "../startError.ts";
 
 const TOKEN_RE = /^[0-9a-f]{64}$/;
 const OTHERS_MASK = 0o077;
-
-/** An error whose text the terminal may show: it names a file and no content. */
-export class AccessTokenError extends Error {}
 
 /**
  * The secret, or `null` when the file is missing or holds anything but a
@@ -47,12 +45,10 @@ function createTokenFile(file: string): void {
 export function ensureAccessToken(file: string): string {
   createTokenFile(file);
   if ((fs.statSync(file).mode & OTHERS_MASK) !== 0)
-    throw new AccessTokenError(`Other accounts can read ${file}. Run: chmod 600 ${file}`);
+    throw new StartError(`Other accounts can read ${file}. Run: chmod 600 ${file}`);
   const token = readAccessToken(file);
   if (token === null)
-    throw new AccessTokenError(
-      `${file} holds no valid token. Delete the file and start Finanzen again.`,
-    );
+    throw new StartError(`${file} holds no valid token. Delete the file and start Finanzen again.`);
   return token;
 }
 

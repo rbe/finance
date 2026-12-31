@@ -16,16 +16,29 @@ export function moveRule(rules: CatRule[], from: number, to: number): CatRule[] 
   return next;
 }
 
+/**
+ * Changes the first rule of the category, which is the one the pages show. A
+ * category can have more rules, with keywords of another priority: they stay.
+ */
 function changeKeywords(
   rules: CatRule[],
   catId: string,
   change: (kw: string[]) => string[],
 ): CatRule[] {
-  return rules.map((rule) => (rule.cat === catId ? { ...rule, kw: change(rule.kw) } : rule));
+  const first = rules.findIndex((rule) => rule.cat === catId);
+  return rules.map((rule, i) => (i === first ? { ...rule, kw: change(rule.kw) } : rule));
 }
 
 export function addKeyword(rules: CatRule[], catId: string, keyword: string): CatRule[] {
   return changeKeywords(rules, catId, (kw) => [...kw, keyword]);
+}
+
+/** Adds a keyword that no rule of the category has yet, and the rule if there is none. */
+export function withKeyword(rules: CatRule[], catId: string, keyword: string): CatRule[] {
+  const own = rules.filter((rule) => rule.cat === catId);
+  if (own.length === 0) return [...rules, { cat: catId, kw: [keyword] }];
+  if (own.some((rule) => rule.kw.includes(keyword))) return rules;
+  return addKeyword(rules, catId, keyword);
 }
 
 export function removeKeyword(rules: CatRule[], catId: string, index: number): CatRule[] {
@@ -46,10 +59,11 @@ export function moveKeyword(rules: CatRule[], from: KeywordPlace, to: string): C
   return addKeyword(removeKeyword(rules, from.catId, from.index), to, keyword);
 }
 
-/** The categories in the order of their rules, then those without a rule. */
+/** Each category once, in the order of the first rules, then those without a rule. */
 export function orderByRules(cats: Category[], rules: CatRule[]): Category[] {
-  const ordered = rules.flatMap((rule) => cats.filter((cat) => cat.id === rule.cat));
-  return [...ordered, ...cats.filter((cat) => !rules.some((rule) => rule.cat === cat.id))];
+  const byId = new Map(cats.map((cat) => [cat.id, cat]));
+  const ids = new Set([...rules.map((rule) => rule.cat), ...byId.keys()]);
+  return [...ids].flatMap((id) => byId.get(id) ?? []);
 }
 
 /** A rule without keywords for each category that has none yet. */

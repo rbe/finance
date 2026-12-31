@@ -1,5 +1,5 @@
 // id: ADR-0001
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import type { JahresansichtStats } from "../../shared/kernel/types.ts";
 import { fakeServer, renderView, stored } from "../testing/renderView.tsx";
@@ -83,4 +83,36 @@ it("shows why the page did not load, and loads again", async () => {
   broken = false;
   fireEvent.click(screen.getByRole("button", { name: "Erneut laden" }));
   expect(await screen.findByRole("button", { name: "2025" })).toBeInTheDocument();
+});
+
+// id: ADR-2026-12-31-z99
+it("says that the categories did not load, and loads them again", async () => {
+  let broken = true;
+  fakeServer({
+    "GET /api/stats/jahresansicht": () => STATS,
+    "GET /api/kv/fdv2_cats": () =>
+      broken ? Response.json({ error: "Datei unlesbar" }, { status: 500 }) : stored([]),
+  });
+  renderView(<Jahresansicht />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Kategorien nicht geladen: Datei unlesbar",
+  );
+  broken = false;
+  fireEvent.click(screen.getByRole("button", { name: "Kategorien erneut laden" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+});
+
+// id: ADR-2026-12-31-z99
+it("tells the two bar series apart by a hatch pattern, also in the legend", async () => {
+  serve();
+  const { container } = renderView(<Jahresansicht />);
+  await screen.findByRole("img", { name: /Einnahmen vs/ });
+
+  const id = container.querySelector("pattern")?.id;
+  expect(id).toBeTruthy();
+  const fills = [...container.querySelectorAll(".fin-legend rect")].map((mark) =>
+    mark.getAttribute("fill"),
+  );
+  expect(fills).toEqual(["var(--ok)", `url(#${id})`]);
 });

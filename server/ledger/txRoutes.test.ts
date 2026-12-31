@@ -578,4 +578,22 @@ describe("sidecar writes record who set the category", () => {
     });
     expect(fs.readFileSync(path.join(tmpDir, `meta_${MONTH}.json`), "utf8")).toBe(before);
   });
+
+  it.each([
+    { notes: 5 },
+    { hiddenFromStats: "ja" },
+    { logicalMonth: "2026-13" },
+    { catOverride: {} },
+  ])("rejects %j and names the field", async (patch) => {
+    const res = await send("PATCH", `/api/tx/${MONTH}/meta/camt_a`, patch);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: `Ungültiger Wert im Feld ${Object.keys(patch)[0]}`,
+    });
+  });
+
+  it("stores no key that is not a field", async () => {
+    await send("PATCH", `/api/tx/${MONTH}/meta/camt_a`, { notes: "neu", amountCents: 1 });
+    expect(readMetaFile(tmpDir)[0]).not.toHaveProperty("amountCents");
+  });
 });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLedgerApi } from "../lib/ledgerApi.ts";
-import { importableFiles, readFiles, type FileFailure, type ImportBatch } from "./ImportFiles.ts";
+import { isImportable, readFiles, type FileFailure, type ImportBatch } from "./ImportFiles.ts";
 
 const hasRows = (batch: ImportBatch) => batch.rows.length > 0 || batch.cancelled.length > 0;
 
@@ -15,14 +15,19 @@ export function useImportSelection() {
   const [batch, setBatch] = useState<ImportBatch | null>(null);
   const [nothing, setNothing] = useState<ImportBatch | null>(null);
   const [failures, setFailures] = useState<FileFailure[]>([]);
+  const [unsupported, setUnsupported] = useState<string[]>([]);
+  const [reading, setReading] = useState(0);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
 
   async function addFiles(list: FileList) {
     setFailures([]);
-    const files = importableFiles(list);
+    const all = [...list];
+    setUnsupported(all.filter((file) => !isImportable(file)).map(({ name }) => name));
+    const files = all.filter(isImportable);
     if (files.length === 0) return;
-    const read = await readFiles(api, files);
+    setReading((count) => count + 1);
+    const read = await readFiles(api, files).finally(() => setReading((count) => count - 1));
     setFailures(read.failures);
     if (!read.batch) return;
     if (!hasRows(read.batch)) {
@@ -47,6 +52,8 @@ export function useImportSelection() {
     batch,
     nothing: batch ? null : nothing,
     failures,
+    unsupported,
+    reading: reading > 0,
     chosen,
     kept,
     addFiles,

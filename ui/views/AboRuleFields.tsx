@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import type { Category, RecurringRule } from "../../shared/kernel/types.ts";
-import { AmountInput } from "../components/AmountInput.tsx";
 import { useTexts } from "../language.ts";
+import type { NumberField, TypedNumbers } from "./AboRuleNumbers.ts";
 import { TEXTS } from "./Abos.texts.ts";
 
 export interface RuleFieldsProps {
@@ -14,87 +14,106 @@ function withMatch(draft: RecurringRule, match: Partial<RecurringRule["match"]>)
   return { ...draft, match: { ...draft.match, ...match } };
 }
 
-function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+interface ControlProps {
+  id: string;
+  "aria-invalid": boolean | undefined;
+  "aria-describedby": string | undefined;
+}
+
+interface FieldProps {
+  label: string;
+  /** Why the typed value cannot be saved. */
+  error?: string;
+  children: (control: ControlProps) => ReactNode;
+}
+
+function Field({ label, error, children }: FieldProps) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div className="fin-field">
       <label htmlFor={id}>{label}</label>
-      {children(id)}
+      {children({
+        id,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": error ? errorId : undefined,
+      })}
+      {error && (
+        <p id={errorId} className="fin-hint fin-bad">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
-function NameAndAmount({ draft, onChange }: RuleFieldsProps) {
+export interface NumberFieldsProps {
+  typed: TypedNumbers;
+  onType: (typed: TypedNumbers) => void;
+  invalid: readonly NumberField[];
+}
+
+interface NumberInputProps extends NumberFieldsProps {
+  field: NumberField;
+  label: string;
+  inputMode?: "decimal" | "numeric";
+  disabled?: boolean;
+}
+
+/** A text field, because a number field drops a comma and half-typed input. */
+function NumberInput(props: NumberInputProps) {
+  const { field, label, typed, onType, invalid, inputMode = "decimal", disabled } = props;
+  const t = useTexts(TEXTS);
+  return (
+    <Field label={label} error={invalid.includes(field) ? t.invalid[field] : undefined}>
+      {(control) => (
+        <input
+          {...control}
+          name={field}
+          type="text"
+          inputMode={inputMode}
+          disabled={disabled}
+          value={typed[field]}
+          onChange={(e) => onType({ ...typed, [field]: e.target.value })}
+        />
+      )}
+    </Field>
+  );
+}
+
+function NameAndAmount({ draft, onChange, ...numbers }: RuleFieldsProps & NumberFieldsProps) {
   const t = useTexts(TEXTS);
   return (
     <>
       <Field label={t.name}>
-        {(id) => (
+        {(control) => (
           <input
-            id={id}
+            {...control}
             type="text"
             value={draft.label}
             onChange={(e) => onChange({ ...draft, label: e.target.value })}
           />
         )}
       </Field>
-      <Field label={t.expectedAmount}>
-        {(id) => (
-          <AmountInput
-            id={id}
-            valueCents={draft.match.expectedAmountCents}
-            onChangeCents={(cents) =>
-              onChange(withMatch(draft, { expectedAmountCents: cents ?? 0 }))
-            }
-          />
-        )}
-      </Field>
+      <NumberInput {...numbers} field="expectedAmount" label={t.expectedAmount} />
     </>
   );
 }
 
-function Tolerances({ draft, onChange }: RuleFieldsProps) {
+function ScheduleNumbers({ weekly, ...numbers }: NumberFieldsProps & { weekly: boolean }) {
   const t = useTexts(TEXTS);
-  const fields = [
-    { key: "amountTolerancePct", label: t.amountTolerance },
-    { key: "dateTolerance", label: t.dateTolerance },
-  ] as const;
-  return fields.map(({ key, label }) => (
-    <Field key={key} label={label}>
-      {(id) => (
-        <input
-          id={id}
-          type="number"
-          value={draft.match[key]}
-          onChange={(e) => onChange(withMatch(draft, { [key]: parseFloat(e.target.value) || 0 }))}
-        />
-      )}
-    </Field>
-  ));
-}
-
-function DayOfMonth({ draft, onChange }: RuleFieldsProps) {
-  const t = useTexts(TEXTS);
-  const { schedule } = draft;
-  function choose(typed: string) {
-    if (schedule.kind === "weekly") return;
-    const dayOfMonth = Math.min(31, Math.max(1, Number(typed) || 1));
-    onChange({ ...draft, schedule: { ...schedule, dayOfMonth } });
-  }
   return (
-    <Field label={t.dayOfMonth}>
-      {(id) => (
-        <input
-          id={id}
-          type="number"
-          min="1"
-          max="31"
-          value={schedule.kind === "weekly" ? 1 : schedule.dayOfMonth}
-          disabled={schedule.kind === "weekly"}
-          onChange={(e) => choose(e.target.value)}
-        />
-      )}
-    </Field>
+    <>
+      <NumberInput {...numbers} field="amountTolerance" label={t.amountTolerance} />
+      <NumberInput {...numbers} field="dateTolerance" label={t.dateTolerance} />
+      <NumberInput
+        {...numbers}
+        field="dayOfMonth"
+        label={t.dayOfMonth}
+        inputMode="numeric"
+        disabled={weekly}
+      />
+    </>
   );
 }
 
@@ -103,9 +122,9 @@ function Assignment({ draft, onChange, cats }: RuleFieldsProps & { cats: Categor
   return (
     <>
       <Field label={t.category}>
-        {(id) => (
+        {(control) => (
           <select
-            id={id}
+            {...control}
             value={draft.defaultCat}
             onChange={(e) => onChange({ ...draft, defaultCat: e.target.value })}
           >
@@ -118,9 +137,9 @@ function Assignment({ draft, onChange, cats }: RuleFieldsProps & { cats: Categor
         )}
       </Field>
       <Field label={t.monthPolicy}>
-        {(id) => (
+        {(control) => (
           <select
-            id={id}
+            {...control}
             value={draft.logicalMonthPolicy}
             onChange={(e) =>
               onChange({
@@ -143,9 +162,9 @@ function CounterpartyIban({ draft, onChange }: RuleFieldsProps) {
   const t = useTexts(TEXTS);
   return (
     <Field label={t.iban}>
-      {(id) => (
+      {(control) => (
         <input
-          id={id}
+          {...control}
           type="text"
           placeholder={t.optional}
           value={draft.match.counterpartyIban ?? ""}
@@ -199,13 +218,14 @@ function Switches({ draft, onChange }: RuleFieldsProps) {
   );
 }
 
-export function AboRuleFields({ draft, onChange, cats }: RuleFieldsProps & { cats: Category[] }) {
+type AboRuleFieldsProps = RuleFieldsProps & NumberFieldsProps & { cats: Category[] };
+
+export function AboRuleFields({ draft, onChange, cats, ...numbers }: AboRuleFieldsProps) {
   return (
     <>
       <div className="fin-abo-fields">
-        <NameAndAmount draft={draft} onChange={onChange} />
-        <Tolerances draft={draft} onChange={onChange} />
-        <DayOfMonth draft={draft} onChange={onChange} />
+        <NameAndAmount draft={draft} onChange={onChange} {...numbers} />
+        <ScheduleNumbers weekly={draft.schedule.kind === "weekly"} {...numbers} />
         <Assignment draft={draft} onChange={onChange} cats={cats} />
         <CounterpartyIban draft={draft} onChange={onChange} />
       </div>

@@ -15,6 +15,7 @@ import {
 import { fmtCents } from "../../shared/kernel/format.ts";
 import type { Category, DashboardStats } from "../../shared/kernel/types.ts";
 import { ChartTip } from "../components/ChartTip.tsx";
+import { CategoriesFailed } from "../components/CategoriesFailed.tsx";
 import { Loaded } from "../components/Loaded.tsx";
 import { MonthPicker } from "../components/MonthPicker.tsx";
 import { NeutralLine } from "../components/NeutralLine.tsx";
@@ -214,6 +215,7 @@ export function Dashboard() {
   return (
     <div className="fin-page">
       <PageHead title={t.title} sub={t.sub} />
+      <CategoriesFailed />
       <Loaded query={query}>
         {(stats) =>
           stats.months.length === 0 ? (

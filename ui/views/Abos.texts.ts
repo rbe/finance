@@ -1,5 +1,6 @@
 import type { Language } from "../language.ts";
 import type { RecurringFreq, RecurringRule } from "../../shared/kernel/types.ts";
+import type { NumberField } from "./AboRuleNumbers.ts";
 
 /** The failed write that the page names before the reason. */
 export type AboAction =
@@ -26,7 +27,9 @@ const de = {
   toImport: "Zum Import",
   savings: "Einsparpotenzial",
   savingsText: (count: number, yearly: string) =>
-    `Deine ${count} erkannten Abos kosten ${yearly}/Jahr. Prüfe regelmäßig, welche davon du noch nutzt.`,
+    count === 1
+      ? `Dein erkanntes Abo kostet ${yearly}/Jahr. Prüfe regelmäßig, ob du es noch nutzt.`
+      : `Deine ${count} erkannten Abos kosten ${yearly}/Jahr. Prüfe regelmäßig, welche davon du noch nutzt.`,
   freq: {
     monthly: "monatlich",
     weekly: "wöchentlich",
@@ -58,6 +61,7 @@ const de = {
     expense: "Dauerauftrag bearbeiten",
     income: "Regelmäßige Einnahme bearbeiten",
   } as Record<Direction, string>,
+  ruleExists: "Regel vorhanden",
   ignore: "Ignorieren (aus Liste entfernen)",
   forItem: (action: string, name: string) => `${name}: ${action}`,
   date: "Datum",
@@ -71,7 +75,10 @@ const de = {
   save: "Speichern",
   saving: "Speichern…",
   categorizeConfirm: "Alle kategorisieren",
-  categorizeNote: (count: number) => `Ändert die Kategorie aller ${count} gefundenen Buchungen.`,
+  categorizeNote: (count: number) =>
+    count === 1
+      ? "Ändert die Kategorie der einen gefundenen Buchung."
+      : `Ändert die Kategorie aller ${count} gefundenen Buchungen.`,
   chooseCategory: "Kategorie wählen",
   reminderTitle: "Kündigungs-Erinnerung",
   reminderDate: "Erinnerungs-Datum",
@@ -97,6 +104,12 @@ const de = {
     income: (name: string) => `Regelmäßige Einnahme ${name} löschen`,
   } as Record<Direction, (name: string) => string>,
   confirmDeleteRule: (name: string) => `Löschen von ${name} bestätigen`,
+  invalid: {
+    expectedAmount: "Gib einen Betrag ein, zum Beispiel -12,50.",
+    amountTolerance: "Gib eine Zahl ab 0 ein, zum Beispiel 2,5.",
+    dateTolerance: "Gib eine Zahl ab 0 ein, zum Beispiel 5.",
+    dayOfMonth: "Gib einen Tag von 1 bis 31 ein.",
+  } as Record<NumberField, string>,
   failed: {
     ignore: "Ausblenden fehlgeschlagen",
     categorize: "Kategorisieren fehlgeschlagen",
@@ -130,7 +143,9 @@ export const TEXTS: Record<Language, AboTexts> = {
     toImport: "Go to Import",
     savings: "Possible savings",
     savingsText: (count, yearly) =>
-      `Your ${count} detected subscriptions cost ${yearly} per year. Check now and then which of them you still use.`,
+      count === 1
+        ? `Your 1 detected subscription costs ${yearly} per year. Check now and then that you still use it.`
+        : `Your ${count} detected subscriptions cost ${yearly} per year. Check now and then which of them you still use.`,
     freq: { monthly: "monthly", weekly: "weekly", quarterly: "quarterly", yearly: "yearly" },
     per: { monthly: "/month", weekly: "/week", quarterly: "/quarter", yearly: "/year" },
     perYear: "/year",
@@ -146,6 +161,7 @@ export const TEXTS: Record<Language, AboTexts> = {
     showInBook: "Show in the household book",
     createRule: { expense: "Define as standing order", income: "Define as recurring income" },
     editRule: { expense: "Edit standing order", income: "Edit recurring income" },
+    ruleExists: "rule exists",
     ignore: "Ignore (remove from the list)",
     forItem: (action, name) => `${name}: ${action}`,
     date: "Date",
@@ -159,7 +175,10 @@ export const TEXTS: Record<Language, AboTexts> = {
     save: "Save",
     saving: "Saving…",
     categorizeConfirm: "Categorise all",
-    categorizeNote: (count) => `Changes the category of all ${count} bookings found.`,
+    categorizeNote: (count) =>
+      count === 1
+        ? "Changes the category of the one booking found."
+        : `Changes the category of all ${count} bookings found.`,
     chooseCategory: "Choose a category",
     reminderTitle: "Cancellation reminder",
     reminderDate: "Reminder date",
@@ -185,6 +204,12 @@ export const TEXTS: Record<Language, AboTexts> = {
       income: (name) => `Delete recurring income ${name}`,
     },
     confirmDeleteRule: (name) => `Confirm deleting ${name}`,
+    invalid: {
+      expectedAmount: "Enter an amount, for example -12,50.",
+      amountTolerance: "Enter a number from 0, for example 2,5.",
+      dateTolerance: "Enter a number from 0, for example 5.",
+      dayOfMonth: "Enter a day from 1 to 31.",
+    },
     failed: {
       ignore: "Ignoring failed",
       categorize: "Categorising failed",

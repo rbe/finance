@@ -11,7 +11,7 @@ import {
   daySpreadWithinPeriod,
   hasSeveralBookingsPerPeriod,
 } from "../../shared/ledger/recurring.ts";
-import { weekdayOfKey } from "../../shared/kernel/dateKey.ts";
+import { isDateKey, weekdayOfKey } from "../../shared/kernel/dateKey.ts";
 import type {
   Transaction,
   TxMeta,
@@ -189,11 +189,17 @@ export function setAboIgnored(key: string, ignored: boolean): string[] {
   return list;
 }
 
+/** A key or an id of the body: a text that is not empty and not longer than a bank text. */
+const isName = (value: unknown): value is string =>
+  typeof value === "string" && value !== "" && value.length <= 500;
+
+const KEY_ERROR = "key fehlt — bitte ein Abo auswählen";
+
 // POST /api/recurring/ignore  { key: string }
 // Toggles the key in the fdv2_abo_ignored list.
 recurringRouter.post("/ignore", (req: Request, res: Response) => {
-  const { key } = req.body as { key?: string };
-  if (!key) return void res.status(400).json({ error: "key fehlt — bitte ein Abo auswählen" });
+  const { key } = req.body as { key?: unknown };
+  if (!isName(key)) return void res.status(400).json({ error: KEY_ERROR });
 
   const wasIgnored = readAboIgnored().includes(key);
   const ignored = setAboIgnored(key, !wasIgnored);
@@ -238,8 +244,8 @@ export function recategorizeAbo(key: string, catId: string): number {
 
 // POST /api/recurring/recategorize  { key: string, catId: string }
 recurringRouter.post("/recategorize", (req: Request, res: Response) => {
-  const { key, catId } = req.body as { key?: string; catId?: string };
-  if (!key || !catId)
+  const { key, catId } = req.body as { key?: unknown; catId?: unknown };
+  if (!isName(key) || !isName(catId))
     return void res.status(400).json({
       error: "key und catId fehlen — bitte Abo und Kategorie auswählen",
     });
@@ -261,11 +267,13 @@ export function setAboReminder(key: string, date: string | null): void {
 // POST /api/recurring/reminder  { key: string, date: string | null }
 // Sets or clears the cancellation-reminder date for a recurring item.
 recurringRouter.post("/reminder", (req: Request, res: Response) => {
-  const { key, date } = req.body as { key?: string; date?: string | null };
-  if (!key) return void res.status(400).json({ error: "key fehlt — bitte ein Abo auswählen" });
+  const { key, date = null } = req.body as { key?: unknown; date?: unknown };
+  if (!isName(key)) return void res.status(400).json({ error: KEY_ERROR });
+  if (date !== null && !isDateKey(date))
+    return void res.status(400).json({ error: "Datum muss das Format YYYY-MM-DD haben" });
 
-  setAboReminder(key, date ?? null);
-  res.json({ key, date: date ?? null });
+  setAboReminder(key, date);
+  res.json({ key, date });
 });
 
 // ── Rule CRUD (ADR-0014) ─────────────────────────────────────────────────────

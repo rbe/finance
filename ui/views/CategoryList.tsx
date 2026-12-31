@@ -115,9 +115,11 @@ interface CategoryRowProps extends RowKeywordsProps {
   expanded: boolean;
   onToggle: () => void;
   onEdit: () => void;
+  focused: boolean;
 }
 
-function CategoryRow({ cat, writes, drag, status, expanded, onToggle, onEdit }: CategoryRowProps) {
+function CategoryRow(props: CategoryRowProps) {
+  const { cat, writes, drag, status, expanded, onToggle, onEdit, focused } = props;
   const t = useTexts(TEXTS);
   const count = writes.rules.find((rule) => rule.cat === cat.id)?.kw.length ?? 0;
   return (
@@ -132,6 +134,7 @@ function CategoryRow({ cat, writes, drag, status, expanded, onToggle, onEdit }: 
             type="button"
             className="fin-settings-edit"
             aria-label={t.edit(cat.label)}
+            autoFocus={focused}
             onClick={onEdit}
           >
             <span
@@ -175,6 +178,8 @@ interface CategoryListProps {
   expanded: ReadonlySet<string>;
   onToggle: (catId: string) => void;
   onEdit: (cat: Category) => void;
+  /** The category whose edit button takes the focus when the list comes back. */
+  focusOn: string | null;
 }
 
 export function CategoryList({
@@ -184,6 +189,7 @@ export function CategoryList({
   expanded,
   onToggle,
   onEdit,
+  focusOn,
 }: CategoryListProps) {
   const drag = useKeywordDrag(writes);
   return (
@@ -199,6 +205,7 @@ export function CategoryList({
             expanded={expanded.has(cat.id)}
             onToggle={() => onToggle(cat.id)}
             onEdit={() => onEdit(cat)}
+            focused={focusOn === cat.id}
           />
         ))}
       </ul>

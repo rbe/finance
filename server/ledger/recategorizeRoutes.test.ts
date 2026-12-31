@@ -80,7 +80,7 @@ describe("POST /api/recategorize", () => {
     expect(meta).toEqual([{ txId: "tx_1", catOverride: "lebensmittel", catSource: "auto" }]);
   });
 
-  it("answers a failed write with generic copy and logs the path-quoting error", async () => {
+  it("answers a failed write with generic copy and logs the name of the file", async () => {
     // A directory where the sidecar belongs: the atomic rename fails with
     // EISDIR, and that message names both paths under the data root.
     fs.mkdirSync(path.join(tmpDir, "meta_2026-09.json"));

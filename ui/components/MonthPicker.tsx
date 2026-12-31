@@ -1,5 +1,13 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import { searchMonths, yearsOfMonths } from "../../shared/kernel/monthSearch.ts";
 import type { MonthKey } from "../../shared/kernel/types.ts";
 import { useTexts } from "../language.ts";
@@ -53,15 +61,24 @@ export function MonthPicker({ months, value, onChange }: MonthPickerProps) {
     onChange(month);
     closeWithFocus();
   };
+  const step = (month: MonthKey) => {
+    onChange(month);
+    // The arrow is disabled at the last month and would lose the focus.
+    if (month === months[0] || month === months.at(-1)) triggerRef.current?.focus();
+  };
+  // A press that focuses nothing has no next target; useCloseOutside covers it.
+  const onBlur = (e: FocusEvent) => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+  };
 
   return (
-    <div className="fin-months" ref={rootRef}>
+    <div className="fin-months" ref={rootRef} onBlur={onBlur}>
       <button
         type="button"
         className="ui-btn ui-btn--secondary"
         aria-label={t.older}
         disabled={!older}
-        onClick={() => older && onChange(older)}
+        onClick={() => older && step(older)}
       >
         <ChevronLeft size={16} aria-hidden="true" />
       </button>
@@ -83,7 +100,7 @@ export function MonthPicker({ months, value, onChange }: MonthPickerProps) {
         className="ui-btn ui-btn--secondary"
         aria-label={t.newer}
         disabled={!newer}
-        onClick={() => newer && onChange(newer)}
+        onClick={() => newer && step(newer)}
       >
         <ChevronRight size={16} aria-hidden="true" />
       </button>

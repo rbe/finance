@@ -5,6 +5,7 @@ import { ensureAccessToken } from "./access/accessToken.ts";
 import { createApp } from "./app.ts";
 import { initFinanceKvFromDisk } from "./core/kv.ts";
 import { setLedgerDataRoot } from "./core/ledgerDataRoot.ts";
+import { keepFolderPrivate } from "./core/ownerOnly.ts";
 import { seedDefaults } from "./core/seed.ts";
 import { ensureServerCertificate } from "./core/tlsCert.ts";
 import { labelCategorySources } from "./ledger/catSource.ts";
@@ -14,6 +15,7 @@ import type { ReadPageFile } from "./pageFiles.ts";
 function prepareLedger(folder: string): void {
   setLedgerDataRoot(folder);
   initFinanceKvFromDisk();
+  keepFolderPrivate(folder);
   seedDefaults();
   // Before the server takes requests: categories written before `catSource`
   // existed are judged against the rules that produced them.

@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Lightbulb } from "lucide-react";
 import { useId, useState } from "react";
 import { fmtCents } from "../../shared/kernel/format.ts";
-import type { RecurringRule, RecurringStats } from "../../shared/kernel/types.ts";
+import type { RecurringItem, RecurringRule, RecurringStats } from "../../shared/kernel/types.ts";
 import { Alert } from "../components/Alert.tsx";
+import { CategoriesFailed } from "../components/CategoriesFailed.tsx";
 import { Loaded } from "../components/Loaded.tsx";
 import { useTexts } from "../language.ts";
 import { useProblem } from "../lib/http.ts";
@@ -13,6 +14,7 @@ import { useCats } from "../lib/ledgerQueries.ts";
 import { links, openPage } from "../lib/links.ts";
 import { useMonthFilter } from "../lib/monthFilter.ts";
 import type { AboHandlers } from "./AboActions.tsx";
+import { useFocusAfterIgnore } from "./AboIgnoreFocus.ts";
 import { AboDialogs, type OpenAboDialog } from "./AboDialogs.tsx";
 import { AboList, type AboListContext } from "./AboList.tsx";
 import { TEXTS } from "./Abos.texts.ts";
@@ -68,6 +70,7 @@ function Lists({ stats, context, searching }: ListsProps) {
   return (
     <>
       <AboList
+        name="items"
         title={t.recurring}
         items={stats.items}
         context={context}
@@ -75,6 +78,7 @@ function Lists({ stats, context, searching }: ListsProps) {
       />
       {stats.unconfirmed.length > 0 && (
         <AboList
+          name="unconfirmed"
           title={t.unconfirmed(stats.unconfirmed.length)}
           hint={t.unconfirmedHint}
           items={stats.unconfirmed}
@@ -84,6 +88,7 @@ function Lists({ stats, context, searching }: ListsProps) {
       )}
       {stats.income.length > 0 && (
         <AboList
+          name="income"
           title={t.income}
           hint={t.incomeHint}
           direction="income"
@@ -111,12 +116,16 @@ interface HandlerInput {
   rules: RecurringRule[];
   writes: AboWrites;
   open: (dialog: OpenAboDialog) => void;
+  beforeIgnore: (item: RecurringItem) => void;
 }
 
-function useAboHandlers({ rules, writes, open }: HandlerInput): AboHandlers {
+function useAboHandlers({ rules, writes, open, beforeIgnore }: HandlerInput): AboHandlers {
   const { setFilterMonth } = useMonthFilter();
   return {
-    ignore: (item) => writes.ignore.mutate(item.key),
+    ignore: (item) => {
+      beforeIgnore(item);
+      writes.ignore.mutate(item.key);
+    },
     categorize: (item) => open({ kind: "category", item }),
     remind: (item) => open({ kind: "reminder", item }),
     clearReminder: (item) => writes.reminder.mutate({ key: item.key, date: null }),
@@ -149,11 +158,12 @@ function Content({ stats, rules, searching }: ContentProps) {
     onSaved: () => setDialog(null),
     onRuleCreated: (rule) => setDialog({ kind: "rule", rule }),
   });
-  const on = useAboHandlers({ rules, writes, open: setDialog });
+  const { root, remember } = useFocusAfterIgnore(stats);
+  const on = useAboHandlers({ rules, writes, open: setDialog, beforeIgnore: remember });
   const { failure } = writes;
   const failures = failure ? [`${t.failed[failure.action]}: ${problem(failure.error)}`] : [];
   return (
-    <>
+    <div ref={root} className="fin-stack">
       {!dialog && <Alert messages={failures} />}
       <Totals stats={stats} />
       <Lists
@@ -171,7 +181,7 @@ function Content({ stats, rules, searching }: ContentProps) {
           onClose={() => setDialog(null)}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -190,6 +200,7 @@ export function Abos() {
   return (
     <div className="fin-page">
       <PageHead title={t.title} sub={t.sub} />
+      <CategoriesFailed />
       <div className="fin-field">
         <label htmlFor={searchId}>{t.search}</label>
         <input
@@ -204,9 +215,7 @@ export function Abos() {
         {(storedRules) => (
           <Loaded query={stats}>
             {(found) => (
-              <div className="fin-stack">
-                <Content stats={found} rules={storedRules} searching={search.trim() !== ""} />
-              </div>
+              <Content stats={found} rules={storedRules} searching={search.trim() !== ""} />
             )}
           </Loaded>
         )}

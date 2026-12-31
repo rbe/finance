@@ -17,3 +17,9 @@ apm_modules/
 build/
 coverage/
 docs/adr/index.toon
+
+# Secrets, and exports of a bank. The repository is public.
+.env
+.env.*
+/*.csv
+/*.xml

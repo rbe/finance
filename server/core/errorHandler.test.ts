@@ -31,6 +31,10 @@ async function startErrorHandlerServer(jsonLimit = "10mb") {
     throw new Error("boom");
   });
 
+  app.get("/api/tx/:txId", () => {
+    throw new Error("Gehalt ACME");
+  });
+
   app.get("/api/damaged-file", () => {
     throw new UnreadableDataFileError(
       "/home/owner/Documents/OrgMe/finance/tx_2026-03.json",
@@ -118,9 +122,21 @@ describe("apiErrorHandler (global Express error handler)", () => {
     const body = await errorBody(res);
     expect(body.error).toContain("finance/tx_2026-03.json ist beschädigt");
     // Neither the owner's home directory nor the file content quoted by the
-    // parse error reaches the response; both stay in the log.
+    // parse error reaches the response or the log.
     expect(body.error).not.toContain("/home/owner");
     expect(body.error).not.toContain("Gehalt ACME");
     expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(String(consoleErrorSpy.mock.calls)).not.toMatch(/Gehalt ACME|home.owner/);
+  });
+
+  it("logs the pattern of the route, and neither the id of the address nor the message", async () => {
+    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    ({ server, baseUrl } = await startErrorHandlerServer());
+
+    await fetch(`${baseUrl}/api/tx/DE00123`);
+
+    const line = String(consoleErrorSpy.mock.calls);
+    expect(line).toContain("[api] 500 GET /api/tx/:txId: Error");
+    expect(line).not.toMatch(/DE00123|Gehalt ACME/);
   });
 });

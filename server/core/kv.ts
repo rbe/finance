@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { getLedgerDataRoot } from "./ledgerDataRoot.ts";
 import { UnreadableDataFileError, isAnyJson, readJsonFile, writeJsonFile } from "./dataFile.ts";
+import { logFailure } from "./logFailure.ts";
 
 /** No prototype: `__proto__` and `constructor` have the shape of a KV key. */
 export const db: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
@@ -74,7 +75,7 @@ export function initFinanceKvFromDisk(): void {
       db[key] = readJsonFile(path.join(root, file), undefined, isAnyJson);
     } catch (e) {
       if (!(e instanceof UnreadableDataFileError)) throw e;
-      console.error(`[kv] ${e.message}`, e.cause);
+      logFailure(`[kv] ${e.message}`, e.cause);
     }
   }
 }

@@ -58,22 +58,35 @@ export interface AboRowProps {
   on: AboHandlers;
 }
 
+/** The label of the row button replaces its content, so it repeats the states. */
+function useRowLabel(item: RecurringItem, expanded: boolean): string {
+  const t = useTexts(TEXTS);
+  const amount = `${fmtCents(item.periodCents, true)}${t.per[item.freq]}`;
+  const states = [
+    (expanded ? t.hide : t.show)(item.desc, amount),
+    item.overdue ? t.overdue : `${t.next} ${fmtDate(item.next)}`,
+    item.reminder && `${t.reminderOn} ${fmtDate(item.reminder)}`,
+  ];
+  return states.filter(Boolean).join(", ");
+}
+
 /** One series: its name, rhythm, amounts, and actions, with its bookings below. */
 export function AboRow(props: AboRowProps) {
   const { item, cats, direction, hasRule, expanded, onToggle, on } = props;
-  const t = useTexts(TEXTS);
-  const amount = `${fmtCents(item.periodCents, true)}${t.per[item.freq]}`;
+  const label = useRowLabel(item, expanded);
   return (
     <ExpandableRow
       expanded={expanded}
       onToggle={() => onToggle(item.key)}
-      label={(expanded ? t.hide : t.show)(item.desc, amount)}
+      label={label}
       lead={<CalendarClock size={18} aria-hidden="true" />}
       actions={<AboActions item={item} direction={direction} hasRule={hasRule} on={on} />}
       detail={<AboBookings item={item} cats={cats} />}
     >
       <span className="fin-row-main">
-        <span className="fin-abo-name">{item.desc}</span>
+        <span className="fin-abo-name" data-series={item.key}>
+          {item.desc}
+        </span>
         <Facts item={item} category={cats.find(({ id }) => id === item.transactions[0]?.cat)} />
       </span>
       <Amounts item={item} income={direction === "income"} />

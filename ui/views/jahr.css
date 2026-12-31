@@ -23,3 +23,7 @@ th.fin-jahr-month {
   height: 100%;
   background: var(--cat);
 }
+
+.fin-jahr-patterns {
+  position: absolute;
+}

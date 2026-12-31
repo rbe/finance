@@ -6,6 +6,7 @@ import { parseDecimalToCents, centsToDecimalString } from "../../shared/kernel/m
 import type { CatRule } from "../../shared/ledger/categorize.ts";
 import type { RecurringRule } from "../../shared/kernel/types.ts";
 import { importMetaFor } from "./importMeta.ts";
+import { logFailure } from "../core/logFailure.ts";
 
 type XmlNode = Element | Document;
 
@@ -88,7 +89,7 @@ export function parseCAMTV8(
     // document's own text into the thrown message.
     doc = parser.parseFromString(xmlText, "application/xml");
   } catch (e) {
-    console.error("[import] XML parse failed:", e);
+    logFailure("[import] XML parse failed", e);
     throw new CamtParseError(
       "Datei ist kein gültiges XML — bitte den Kontoauszug erneut aus dem Online-Banking exportieren",
     );

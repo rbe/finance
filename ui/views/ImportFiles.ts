@@ -40,10 +40,8 @@ type FileResult = ({ ok: true } & ImportParseResult) | ({ ok: false } & FileFail
 const isCsv = (file: File) => file.name.toLowerCase().endsWith(".csv");
 
 /** CAMT XML, and the CSV exports of the credit card and the depot cash account. */
-export function importableFiles(list: FileList): File[] {
-  return [...list].filter(
-    (file) => file.name.toLowerCase().endsWith(".xml") || file.type.includes("xml") || isCsv(file),
-  );
+export function isImportable(file: File): boolean {
+  return file.name.toLowerCase().endsWith(".xml") || file.type.includes("xml") || isCsv(file);
 }
 
 async function parseFile(api: LedgerApi, file: File): Promise<FileResult> {

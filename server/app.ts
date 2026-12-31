@@ -56,7 +56,7 @@ function admitOwner(app: Express, { tokenFile, version }: AppParts): void {
 }
 
 function mountRoutes(app: Express): void {
-  app.use(express.json({ limit: "10mb" }));
+  app.use("/api", express.json({ limit: "10mb" }));
   app.use(toolListRouter);
   app.use(ASSISTANT_PATH, assistantRouter);
   app.use("/api/kv", kvRouter);

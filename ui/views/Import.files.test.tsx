@@ -247,3 +247,53 @@ it("shows why the categories did not load, and loads again", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Load again" }));
   expect(await screen.findByLabelText("Choose files")).toBeInTheDocument();
 });
+
+it("names each file that is neither XML nor CSV", async () => {
+  serve({ "<a/>": { transactions: rows(0, 1) } });
+  renderView(<Import />);
+
+  await pick(
+    file("notiz.txt", "hallo", "text/plain"),
+    file("bild.png", "x", "image/png"),
+    file("a.xml", "<a/>"),
+  );
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("notiz.txt: keine XML- oder CSV-Datei");
+  expect(alert).toHaveTextContent("bild.png: keine XML- oder CSV-Datei");
+  expect(await screen.findByText("1 Transaktion")).toBeInTheDocument();
+});
+
+it("says that the files are being read", async () => {
+  serve({ "<a/>": { transactions: rows(0, 1) } });
+  renderView(<Import />);
+
+  await pick(file("a.xml", "<a/>"));
+
+  expect(screen.getByRole("status")).toHaveTextContent("Dateien werden gelesen…");
+  await screen.findByText("1 Transaktion");
+  expect(screen.queryByText("Dateien werden gelesen…")).not.toBeInTheDocument();
+});
+
+it("focuses the summary after an import", async () => {
+  serve({ "<a/>": { transactions: rows(0, 1) } });
+  renderView(<Import />);
+  await pick(file("a.xml", "<a/>"));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Alle importieren" }));
+
+  await waitFor(async () =>
+    expect(await screen.findByText(/1 Transaktion importiert/)).toHaveFocus(),
+  );
+});
+
+it("names a payment method of the preview in English", async () => {
+  serve({ "<a/>": { transactions: [row(0, { _payMethod: "Karte" })] } });
+  renderView(<Import />, "en");
+
+  fireEvent.change(await screen.findByLabelText("Choose files"), {
+    target: { files: [file("a.xml", "<a/>")] },
+  });
+
+  expect(await screen.findByText("Card")).toBeInTheDocument();
+});

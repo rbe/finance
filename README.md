@@ -1,6 +1,6 @@
 # Finanzen
 
-Finanzen keeps the ledger of your household on your own machine. It reads the exports of your bank, sorts the bookings into categories, and shows where the money goes. No data leaves the machine.
+Finanzen keeps the ledger of your household on your own machine. It reads the exports of your bank, sorts the bookings into categories, and shows where the money goes. Finanzen itself sends no data to another machine.
 
 - **Import:** account statements as CAMT XML, credit card and depot account as CSV. A second import of the same file adds nothing twice.
 - **Haushaltsbuch:** the bookings of a month, with categories, notes, and a search.
@@ -39,6 +39,8 @@ Inside OrgMe, the data is in the folder `finance` of the data folder of OrgMe.
 
 ## In the pod of OrgMe
 
-With `ORGME_SUBSYSTEM_DIR` the server listens only on `https://127.0.0.1:4176`, and each request needs the token of OrgMe. [shared/openapi.json](shared/openapi.json) describes the routes. `GET /tools` lists the functions for the assistant of OrgMe. The assistant can change categories, rules, reminders, and depot prices. It can only read bookings.
+With `ORGME_SUBSYSTEM_DIR` the server listens only on `https://127.0.0.1:4176`, and each request needs the token of OrgMe. [shared/openapi.json](shared/openapi.json) describes the routes. `GET /tools` lists the functions for the assistant of OrgMe. The assistant can change and delete categories, rules, reminders, and entered depot prices. It can also set the category, the note, and the switch "hide from totals" of a booking. It never adds, changes, or deletes the bank data of a booking.
+
+The answers of these functions go to the AI that you chose in OrgMe. If that AI runs in the cloud, the answers leave your machine. You turn the functions on and off in the settings of OrgMe.
 
 `@rbe/finance/ui` exports the pages for OrgMe.

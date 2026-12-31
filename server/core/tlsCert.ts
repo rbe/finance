@@ -13,6 +13,7 @@ import {
 } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { StartError } from "../startError.ts";
 
 const OID = {
   sha256WithRSAEncryption: "1.2.840.113549.1.1.11",
@@ -208,7 +209,7 @@ export function ensureServerCertificate({
   const certExists = fs.existsSync(certPath);
   const keyExists = fs.existsSync(keyPath);
   if (certExists !== keyExists) {
-    throw new Error(`TLS certificate and key must both exist (${certPath}, ${keyPath})`);
+    throw new StartError(`TLS certificate and key must both exist (${certPath}, ${keyPath})`);
   }
 
   if (certExists) {
@@ -217,13 +218,13 @@ export function ensureServerCertificate({
     const status = inspectPair(cert, key, now);
     if (status.ok) return { cert, key, wrote: false };
     if (status.reason === "invalid-cert") {
-      throw new Error(`Invalid TLS certificate (${certPath})`);
+      throw new StartError(`Invalid TLS certificate (${certPath})`);
     }
     if (status.reason === "invalid-key") {
-      throw new Error(`Invalid TLS private key (${keyPath})`);
+      throw new StartError(`Invalid TLS private key (${keyPath})`);
     }
     if (status.reason === "mismatch") {
-      throw new Error(`TLS certificate does not match the private key (${keyPath})`);
+      throw new StartError(`TLS certificate does not match the private key (${keyPath})`);
     }
   }
 

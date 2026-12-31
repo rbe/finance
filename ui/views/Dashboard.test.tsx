@@ -1,6 +1,6 @@
 // id: ADR-0001
 // id: ADR-0014
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { fmtCents } from "../../shared/kernel/format.ts";
 import type { DashboardStats } from "../../shared/kernel/types.ts";
@@ -106,6 +106,7 @@ it("shows why the page did not load, and loads again", async () => {
   fakeServer({
     "GET /api/stats/dashboard": () =>
       broken ? Response.json({ error: "Datei unlesbar" }, { status: 500 }) : NO_BOOKINGS,
+    "GET /api/kv/fdv2_cats": () => stored([]),
   });
   renderView(<Dashboard />);
 
@@ -113,4 +114,22 @@ it("shows why the page did not load, and loads again", async () => {
   broken = false;
   fireEvent.click(screen.getByRole("button", { name: "Erneut laden" }));
   expect(await screen.findByText(/Noch keine Buchungen/)).toBeInTheDocument();
+});
+
+// id: ADR-2026-12-31-z99
+it("says that the categories did not load, and loads them again", async () => {
+  let broken = true;
+  fakeServer({
+    "GET /api/stats/dashboard": () => NO_BOOKINGS,
+    "GET /api/kv/fdv2_cats": () =>
+      broken ? Response.json({ error: "Datei unlesbar" }, { status: 500 }) : stored([]),
+  });
+  renderView(<Dashboard />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Kategorien nicht geladen: Datei unlesbar",
+  );
+  broken = false;
+  fireEvent.click(screen.getByRole("button", { name: "Kategorien erneut laden" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
 });

@@ -2,85 +2,15 @@
 // id: ADR-0014
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { RecurringItem, RecurringRule, RecurringStats } from "../../shared/kernel/types.ts";
 import { openPage } from "../lib/links.ts";
-import { fakeServer, renderView, stored, type FakeRoute } from "../testing/renderView.tsx";
+import { renderView, stored } from "../testing/renderView.tsx";
+import { button, MEDIA, RULE, serve, STATS, STREAM, writes } from "./Abos.test.fixtures.ts";
 import { Abos } from "./Abos.tsx";
 
 vi.mock("../lib/links.ts", async (original) => ({
   ...(await original<typeof import("../lib/links.ts")>()),
   openPage: vi.fn(),
 }));
-
-const HOME = {
-  id: "wohnen",
-  label: "Wohnen",
-  icon: "Home",
-  color: "#60a5fa",
-  budgetCents: 0,
-  keywords: [],
-};
-const MEDIA = { ...HOME, id: "medien", label: "Medien" };
-
-const STREAM: RecurringItem = {
-  key: "stream dienst",
-  desc: "Stream Dienst",
-  count: 3,
-  avgCents: -999,
-  freq: "monthly",
-  periodCents: -999,
-  yearlyCents: -11_988,
-  next: "2026-04-05",
-  overdue: true,
-  confidence: "high",
-  transactions: [
-    { txId: "t1", date: "2026-03-05", desc: "Stream März", amountCents: -999, cat: "medien" },
-  ],
-};
-
-const STATS: RecurringStats = {
-  items: [STREAM],
-  unconfirmed: [{ ...STREAM, key: "zeitung", desc: "Zeitung", overdue: false, transactions: [] }],
-  income: [],
-  totalYearlyCents: -11_988,
-  totalMonthlyCents: -999,
-};
-
-const RULE: RecurringRule = {
-  id: "rule_stream",
-  label: "Stream Dienst",
-  direction: "expense",
-  defaultCat: "medien",
-  match: {
-    descKey: STREAM.key,
-    expectedAmountCents: -999,
-    amountTolerancePct: 5,
-    dateTolerance: 5,
-  },
-  schedule: { kind: "monthly", dayOfMonth: 5 },
-  active: true,
-  startMonth: "2026-01",
-  logicalMonthPolicy: "scheduledMonth",
-  deduplicateStats: true,
-  projectFuture: false,
-};
-
-function serve(routes: Record<string, FakeRoute> = {}) {
-  return fakeServer({
-    "GET /api/stats/recurring": () => STATS,
-    "GET /api/recurring/rules": () => [RULE],
-    "GET /api/kv/fdv2_cats": () => stored([HOME, MEDIA]),
-    "POST /api/recurring/ignore": () => ({ ignored: true }),
-    "POST /api/recurring/recategorize": () => ({ updated: 3 }),
-    "POST /api/recurring/reminder": () => ({}),
-    "PATCH /api/recurring/rules/rule_stream": () => RULE,
-    "DELETE /api/recurring/rules/rule_stream": () => new Response(null, { status: 204 }),
-    ...routes,
-  });
-}
-
-const button = (name: string | RegExp) => screen.findByRole("button", { name });
-const writes = (sent: ReturnType<typeof serve>) => sent.filter(({ method }) => method !== "GET");
 
 beforeEach(() => vi.mocked(openPage).mockClear());
 
@@ -91,7 +21,7 @@ it("shows the totals, the facts of a series, and its bookings", async () => {
   expect(await screen.findByText("Erkannte Abos")).toBeInTheDocument();
   expect(screen.getByText("überfällig")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: /Unbestätigt, zu wenig Daten \(1\)/ })).toBeVisible();
-  expect(screen.getByText(/Deine 1 erkannten Abos kosten 119,88/)).toBeInTheDocument();
+  expect(screen.getByText(/Dein erkanntes Abo kostet 119,88/)).toBeInTheDocument();
 
   fireEvent.click(await button(/^Details zu Stream Dienst.*einblenden/));
   const table = screen.getByRole("table", { name: "Buchungen von Stream Dienst" });
@@ -168,11 +98,11 @@ it("saves a changed rule", async () => {
   const sent = serve();
   renderView(<Abos />);
 
-  fireEvent.click(await button("Stream Dienst: Dauerauftrag bearbeiten"));
+  fireEvent.click(await button("Stream Dienst: Dauerauftrag bearbeiten (Regel vorhanden)"));
   fireEvent.change(screen.getByLabelText("Erwarteter Betrag (€)"), {
     target: { value: "-12,50" },
   });
-  fireEvent.change(screen.getByLabelText("Erwarteter Tag im Monat"), { target: { value: "40" } });
+  fireEvent.change(screen.getByLabelText("Erwarteter Tag im Monat"), { target: { value: "31" } });
   fireEvent.change(screen.getByLabelText("Toleranz Tage (±)"), { target: { value: "7" } });
   fireEvent.change(screen.getByLabelText("Monatszuordnung"), { target: { value: "calendar" } });
   fireEvent.click(screen.getByLabelText("Betrag in Teilzahlungen"));
@@ -196,7 +126,7 @@ it("deletes a rule only after a second click", async () => {
   const sent = serve();
   renderView(<Abos />);
 
-  fireEvent.click(await button("Stream Dienst: Dauerauftrag bearbeiten"));
+  fireEvent.click(await button("Stream Dienst: Dauerauftrag bearbeiten (Regel vorhanden)"));
   fireEvent.click(screen.getByRole("button", { name: "Dauerauftrag Stream Dienst löschen" }));
   expect(writes(sent)).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "Löschen von Stream Dienst bestätigen" }));
@@ -255,4 +185,95 @@ it("shows why the page did not load, and loads again", async () => {
   broken = false;
   fireEvent.click(screen.getByRole("button", { name: "Erneut laden" }));
   expect(await button(/^Details zu Stream/)).toBeInTheDocument();
+});
+
+/** Serves a list that loses each ignored series, as the server does. */
+function serveIgnoring() {
+  const ignored: string[] = [];
+  const second = { ...STREAM, key: "musik", desc: "Musik" };
+  return serve({
+    "GET /api/stats/recurring": () => ({
+      ...STATS,
+      items: [STREAM, second].filter(({ key }) => !ignored.includes(key)),
+    }),
+    "POST /api/recurring/ignore": (sent) => {
+      ignored.push((sent.body as { key: string }).key);
+      return { ignored: true };
+    },
+  });
+}
+
+// id: ADR-2026-12-31-z99
+it("moves the focus to the next row, then to the heading, after ignoring", async () => {
+  serveIgnoring();
+  renderView(<Abos />);
+  const ignore = async (name: string) => {
+    const opener = await button(`${name}: Ignorieren (aus Liste entfernen)`);
+    opener.focus();
+    fireEvent.click(opener);
+  };
+
+  await ignore("Stream Dienst");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Details zu Musik/ })).toHaveFocus(),
+  );
+  await ignore("Musik");
+  await waitFor(() => expect(screen.getByText("Wiederkehrende Zahlungen")).toHaveFocus());
+});
+
+// id: ADR-2026-12-31-z99
+it("names the states of a series on its row button", async () => {
+  serve({
+    "GET /api/stats/recurring": () => ({
+      ...STATS,
+      unconfirmed: [{ ...STATS.unconfirmed[0], reminder: "2026-05-01" }],
+    }),
+  });
+  renderView(<Abos />);
+
+  expect(await button(/^Details zu Stream Dienst.*, überfällig$/)).toBeInTheDocument();
+  expect(
+    await button(/^Details zu Zeitung.*, nächste: 05\.04\.2026, Erinnerung am 01\.05\.2026$/),
+  ).toBeInTheDocument();
+});
+
+// id: ADR-2026-12-31-z99
+it("marks a series with a rule by a filled pin and in the name", async () => {
+  serve();
+  renderView(<Abos />);
+
+  const set = await button("Stream Dienst: Dauerauftrag bearbeiten (Regel vorhanden)");
+  const unset = await button("Zeitung: Als Dauerauftrag definieren");
+  expect(set.querySelector("svg")).toHaveAttribute("fill", "currentColor");
+  expect(unset.querySelector("svg")).toHaveAttribute("fill", "none");
+});
+
+// id: ADR-2026-12-31-z99
+it.each([
+  ["de", /Dein erkanntes Abo kostet/, /der einen gefundenen Buchung/, "Alle Buchungen"],
+  ["en", /Your 1 detected subscription costs/, /the one booking found/, "Categorise all"],
+] as const)("uses the singular for one in %s", async (language, savings, note, action) => {
+  serve({ "GET /api/stats/recurring": () => ({ ...STATS, items: [{ ...STREAM, count: 1 }] }) });
+  renderView(<Abos />, language);
+
+  expect(await screen.findByText(savings)).toBeInTheDocument();
+  fireEvent.click(await button(new RegExp(`^Stream Dienst: ${action}`)));
+  expect(screen.getByText(note)).toBeInTheDocument();
+});
+
+// id: ADR-2026-12-31-z99
+it("says that the categories did not load, and loads them again", async () => {
+  let broken = true;
+  serve({
+    "GET /api/kv/fdv2_cats": () =>
+      broken ? Response.json({ error: "Datei unlesbar" }, { status: 500 }) : stored([MEDIA]),
+  });
+  renderView(<Abos />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Kategorien nicht geladen: Datei unlesbar",
+  );
+  broken = false;
+  fireEvent.click(screen.getByRole("button", { name: "Kategorien erneut laden" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
 });

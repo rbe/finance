@@ -1,5 +1,6 @@
 import { ChipGroup, PageHead } from "@rbe/orgme-ui";
 import { useQuery } from "@tanstack/react-query";
+import { CategoriesFailed } from "../components/CategoriesFailed.tsx";
 import { Loaded } from "../components/Loaded.tsx";
 import { useTexts } from "../language.ts";
 import { ledgerKeys, useLedgerApi } from "../lib/ledgerApi.ts";
@@ -29,6 +30,7 @@ export function Jahresansicht() {
   return (
     <div className="fin-page">
       <PageHead title={t.title} sub={t.sub} />
+      <CategoriesFailed />
       <Loaded query={query}>
         {(stats) => (
           <div className="fin-stack">

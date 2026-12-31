@@ -15,6 +15,7 @@ import { HOLDINGS_ON_IMPORT, isDepotHoldingsCsv } from "./depotHoldingsParser.ts
 import { findCancelledStored } from "./depotCancelled.ts";
 import { loadImportRules, type ImportRules } from "./importMeta.ts";
 import { commitImport, validateImportCommit } from "./importCommit.ts";
+import { logFailure } from "../core/logFailure.ts";
 
 export const importRouter = Router();
 
@@ -120,7 +121,7 @@ importRouter.post(
       // An unreadable rules file on *our* side is not a problem with the
       // user's statement: the global handler answers 500 naming that file.
       if (e instanceof UnreadableDataFileError) return void next(e);
-      console.error("[import] unexpected parse failure:", e);
+      logFailure("[import] unexpected parse failure", e);
       return void res.status(422).json({
         error: "Datei konnte nicht gelesen werden — Details stehen im Server-Log",
       });

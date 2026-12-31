@@ -52,6 +52,8 @@ const de = {
   name: "Name",
   nameExample: "z.B. Fitness",
   budget: "Budget/Monat (€)",
+  nameMissing: "Gib einen Namen ein.",
+  budgetInvalid: "Gib einen Betrag ab 0 ein, z.B. 250,00.",
   neutral: "Zählt nicht als Einnahme oder Ausgabe",
   neutralHint:
     "Für Umbuchungen zwischen eigenen Konten und für Darlehen. Die Buchungen bleiben in der Liste sichtbar. Eigene IBANs lassen sich als Keyword eintragen.",
@@ -113,6 +115,8 @@ export const TEXTS: Record<Language, typeof de> = {
     name: "Name",
     nameExample: "e.g. Fitness",
     budget: "Budget/month (€)",
+    nameMissing: "Enter a name.",
+    budgetInvalid: "Enter an amount of 0 or more, e.g. 250,00.",
     neutral: "Does not count as income or expense",
     neutralHint:
       "For transfers between your own accounts and for loans. The bookings stay in the list. You can enter your own IBANs as keywords.",

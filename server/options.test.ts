@@ -45,4 +45,10 @@ describe("the start options", () => {
     expect(() => startOptions(["other"], {})).toThrow("Unknown command: other");
     expect(() => startOptions(["--port", "x"], {})).toThrow("Invalid port: x");
   });
+
+  it("refuses the token file of the pod without the folder of the pod", () => {
+    expect(() => startOptions([], { ORGME_TOKEN_FILE: "/pod/token" })).toThrow(
+      "ORGME_TOKEN_FILE needs ORGME_SUBSYSTEM_DIR",
+    );
+  });
 });

@@ -20,12 +20,17 @@ const de = {
   expense: "Ausgabe",
   income: "Einnahme",
   save: "Speichern",
+  descriptionMissing: "Gib eine Beschreibung ein.",
+  amountInvalid: "Gib einen Betrag ein, z.B. 12,50.",
   saveFailed: "Speichern fehlgeschlagen",
   loadFailed: "Laden fehlgeschlagen",
   count: (count: number) => (count === 1 ? "1 Eintrag" : `${count} Einträge`),
   expected: (label: string) => `${label} (erwartet)`,
   expectedOn: (date: string) => `Erwartet am ${date}`,
-  hidden: (count: number) => `${count} doppelte ausgeblendet (wiederkehrende Buchung)`,
+  hidden: (count: number) =>
+    count === 1
+      ? "1 doppelte Buchung ausgeblendet (wiederkehrende Buchung)"
+      : `${count} doppelte ausgeblendet (wiederkehrende Buchung)`,
   empty:
     "Keine Einträge für diesen Monat. Ändere den Filter, lege mit „+ Eintrag“ eine Buchung an oder lies auf der Seite Import einen Kontoauszug ein.",
   toImport: "Zum Import",
@@ -62,12 +67,17 @@ export const TEXTS: Record<Language, typeof de> = {
     expense: "Expense",
     income: "Income",
     save: "Save",
+    descriptionMissing: "Enter a description.",
+    amountInvalid: "Enter an amount, e.g. 12,50.",
     saveFailed: "Save failed",
     loadFailed: "Load failed",
     count: (count) => (count === 1 ? "1 entry" : `${count} entries`),
     expected: (label) => `${label} (expected)`,
     expectedOn: (date) => `Expected on ${date}`,
-    hidden: (count) => `${count} duplicates hidden (recurring booking)`,
+    hidden: (count) =>
+      count === 1
+        ? "1 duplicate hidden (recurring booking)"
+        : `${count} duplicates hidden (recurring booking)`,
     empty:
       "No entries for this month. Change the filter, add a booking with “+ Entry”, or read a bank statement on the page Import.",
     toImport: "Go to Import",

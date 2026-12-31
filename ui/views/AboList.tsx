@@ -2,6 +2,7 @@ import { Card } from "@rbe/orgme-ui";
 import type { ReactNode } from "react";
 import type { Category, RecurringItem, RecurringRule } from "../../shared/kernel/types.ts";
 import type { AboHandlers } from "./AboActions.tsx";
+import type { AboListName } from "./AboIgnoreFocus.ts";
 import { AboRow } from "./AboRow.tsx";
 
 /** What all lists of the page share. */
@@ -14,6 +15,7 @@ export interface AboListContext {
 }
 
 interface AboListProps {
+  name: AboListName;
   title: string;
   hint?: ReactNode;
   direction?: RecurringRule["direction"];
@@ -25,12 +27,19 @@ interface AboListProps {
 }
 
 export function AboList(props: AboListProps) {
-  const { title, hint, direction = "expense", items, context, className, empty } = props;
+  const { name, title, hint, direction = "expense", items, context, className, empty } = props;
   const { cats, rules, expanded, onToggle, on } = context;
   const hasRule = (key: string) =>
     rules.some((rule) => rule.match.descKey === key && rule.direction === direction);
   return (
-    <Card title={title} className={className}>
+    <Card
+      title={
+        <span data-list={name} tabIndex={-1}>
+          {title}
+        </span>
+      }
+      className={className}
+    >
       {hint && <p className="fin-hint">{hint}</p>}
       {items.length === 0 && empty}
       <ul className="fin-rows fin-abo-list">

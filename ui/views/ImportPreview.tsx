@@ -3,6 +3,7 @@ import { CreditCard } from "lucide-react";
 import { fmtCents, fmtDate } from "../../shared/kernel/format.ts";
 import type { Category, Transaction } from "../../shared/kernel/types.ts";
 import { useTexts } from "../language.ts";
+import { usePaymentMethodName } from "../lib/paymentMethods.ts";
 import { TEXTS } from "./Import.texts.ts";
 import { suggestedCategory, type ImportSelection } from "./ImportSelection.ts";
 import type { ImportBatch } from "./ImportFiles.ts";
@@ -46,12 +47,13 @@ interface PreviewRowProps {
 
 function PreviewRow({ row, cats, category, onCategory }: PreviewRowProps) {
   const t = useTexts(TEXTS);
+  const methodName = usePaymentMethodName();
   return (
     <li className="fin-import-row">
       <span className="fin-num">{fmtDate(row.date)}</span>
       <div className="fin-import-desc">
         <div>{row.desc}</div>
-        {row._payMethod && <div className="fin-hint">{row._payMethod}</div>}
+        {row._payMethod && <div className="fin-hint">{methodName(row._payMethod)}</div>}
         {row._mndtId && (
           <Badge tone="warn" title={row._mndtId}>
             <CreditCard size={10} aria-hidden="true" /> {t.directDebit}

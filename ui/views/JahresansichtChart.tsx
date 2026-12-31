@@ -1,4 +1,5 @@
 import { Card } from "@rbe/orgme-ui";
+import { useId } from "react";
 import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { JahresMonthRow } from "../../shared/kernel/types.ts";
 import { ChartTip } from "../components/ChartTip.tsx";
@@ -7,21 +8,50 @@ import { AXIS, inThousands } from "../lib/chart.ts";
 import { useMonthNames } from "../lib/monthNames.ts";
 import { TEXTS } from "./Jahresansicht.texts.ts";
 
-function Legend() {
+/** The expenses are hatched, so that colour alone does not tell the bars apart. */
+function Hatch({ id }: { id: string }) {
+  return (
+    <svg className="fin-jahr-patterns" width="0" height="0" aria-hidden="true">
+      <defs>
+        <pattern
+          id={id}
+          width="6"
+          height="6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="6" height="6" fill="var(--bad)" />
+          <rect width="2" height="6" fill="var(--surface)" />
+        </pattern>
+      </defs>
+    </svg>
+  );
+}
+
+function BoxMark({ fill }: { fill: string }) {
+  return (
+    <svg width="12" height="12" aria-hidden="true">
+      <rect width="12" height="12" fill={fill} />
+    </svg>
+  );
+}
+
+function Legend({ hatch }: { hatch: string }) {
   const t = useTexts(TEXTS);
-  const series = [
-    { name: t.income, color: "var(--ok)" },
-    { name: t.expenses, color: "var(--bad)" },
-    { name: t.cumulative, color: "var(--accent)" },
-  ];
   return (
     <p className="fin-legend">
-      {series.map(({ name, color }) => (
-        <span key={name} className="fin-inline">
-          <span className="fin-legend-line" style={{ color }} />
-          {name}
-        </span>
-      ))}
+      <span className="fin-inline">
+        <BoxMark fill="var(--ok)" />
+        {t.income}
+      </span>
+      <span className="fin-inline">
+        <BoxMark fill={hatch} />
+        {t.expenses}
+      </span>
+      <span className="fin-inline">
+        <span className="fin-legend-line" style={{ color: "var(--accent)" }} />
+        {t.cumulative}
+      </span>
     </p>
   );
 }
@@ -30,9 +60,13 @@ function Legend() {
 export function JahresansichtChart({ monthly }: { monthly: JahresMonthRow[] }) {
   const t = useTexts(TEXTS);
   const { abbreviation } = useMonthNames();
+  // The id of useId holds characters that url(#...) does not take everywhere.
+  const hatchId = `fin-hatch-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
+  const hatch = `url(#${hatchId})`;
   const points = monthly.map((row) => ({ ...row, name: abbreviation(row.month) }));
   return (
     <Card title={t.chart}>
+      <Hatch id={hatchId} />
       <div role="img" aria-label={t.chart}>
         <ResponsiveContainer width="100%" height={220}>
           <ComposedChart data={points}>
@@ -52,7 +86,7 @@ export function JahresansichtChart({ monthly }: { monthly: JahresMonthRow[] }) {
               yAxisId="month"
               dataKey="expenseCents"
               name={t.expenses}
-              fill="var(--bad)"
+              fill={hatch}
             />
             <Line
               isAnimationActive={false}
@@ -67,7 +101,7 @@ export function JahresansichtChart({ monthly }: { monthly: JahresMonthRow[] }) {
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <Legend />
+      <Legend hatch={hatch} />
     </Card>
   );
 }

@@ -1,6 +1,7 @@
 import { Card, EmptyState, KPI, KPIRow, PageHead } from "@rbe/orgme-ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import { useRef } from "react";
 import { fmtCents } from "../../shared/kernel/format.ts";
 import type { Category, KategorieStats } from "../../shared/kernel/types.ts";
 import { FALLBACK_CAT_ID } from "../../shared/ledger/categorize.ts";
@@ -15,7 +16,7 @@ import { useCatsQuery, useSaveCats } from "../lib/ledgerQueries.ts";
 import { links, openPage, useAddressParameter } from "../lib/links.ts";
 import { useMonthFilter } from "../lib/monthFilter.ts";
 import { useMonthNames } from "../lib/monthNames.ts";
-import { DeleteButton, useArmed, useDeleteBooking } from "./BookingDelete.tsx";
+import { DeleteButton, useArmed, useDeleteBooking, useFocusAfterDelete } from "./BookingDelete.tsx";
 import { BookingList, signClass } from "./BookingList.tsx";
 import { TEXTS } from "./KategorieDetail.texts.ts";
 import "./bookings.css";
@@ -98,11 +99,17 @@ function Figures({ stats }: { stats: KategorieStats }) {
 function Bookings({ stats, cats }: { stats: KategorieStats; cats: Category[] }) {
   const t = useTexts(TEXTS);
   const { short } = useMonthNames();
-  const deletion = useDeleteBooking();
+  const list = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const deletion = useFocusAfterDelete(useDeleteBooking(), {
+    groups: stats.groups,
+    list,
+    heading,
+  });
   return (
     <Card>
       <Alert messages={deletion.failures} />
-      <h2 className="fin-buch-head">
+      <h2 className="fin-buch-head" ref={heading} tabIndex={-1}>
         <span>
           {t.count(stats.totalCount)}
           {stats.month && ` · ${short(stats.month)}`}
@@ -116,7 +123,7 @@ function Bookings({ stats, cats }: { stats: KategorieStats; cats: Category[] }) 
           {t.empty} <a href={links.bookings}>{t.toBookings}</a>
         </EmptyState>
       ) : (
-        <div>
+        <div ref={list}>
           <BookingList groups={stats.groups} cats={cats} deletion={deletion} />
         </div>
       )}

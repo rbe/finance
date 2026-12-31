@@ -8,15 +8,16 @@
  *    malformed JSON. Hard-coding 500 turned both into "unexpected server
  *    error", which is neither true nor actionable for the client.
  * 2. **Never echo a 5xx message.** Internal messages can quote paths or body
- *    fragments, so 5xx answers a generic German string and the detail goes to
- *    the server log instead. The one exception is an error that sets
+ *    fragments, so 5xx answers a generic German string, and the log gets the
+ *    place in the code (`logFailure.ts`), not the message. The one exception is an error that sets
  *    `expose: true` on purpose because its message is curated copy —
  *    `UnreadableDataFileError` (`core/dataFile.ts`) names the damaged file so
- *    the owner can repair it; its parse error, which quotes the file, stays
- *    in the log.
+ *    the owner can repair it; its parse error, which quotes the file, goes
+ *    nowhere.
  */
 
 import type { Request, Response, NextFunction } from "express";
+import { logFailure } from "./logFailure.ts";
 
 /** Shape Express / `body-parser` errors actually have at runtime. */
 interface HttpError extends Error {
@@ -67,6 +68,15 @@ function httpStatus(err: HttpError): number {
   return 500;
 }
 
+/**
+ * The route, as in `/api/tx/:month/:txId`. The address itself can hold an IBAN,
+ * because the id of a booking is made of the bank fields.
+ */
+function routeOf(req: Request): string {
+  const route = req.route as { path?: unknown } | undefined;
+  return typeof route?.path === "string" ? req.baseUrl + route.path : "(no route)";
+}
+
 export function apiErrorHandler(err: HttpError, req: Request, res: Response, next: NextFunction) {
   // Streaming already started (e.g. an AI response) — only Express can
   // recover, by destroying the socket.
@@ -75,10 +85,11 @@ export function apiErrorHandler(err: HttpError, req: Request, res: Response, nex
   const status = httpStatus(err);
 
   if (status >= 500) {
-    console.error(`[api] ${status} ${req.method} ${req.path}:`, err);
+    logFailure(`[api] ${status} ${req.method} ${routeOf(req)}`, err);
     return void res.status(status).json({ error: publicServerErrorMessage(err) });
   }
 
-  const message = BODY_PARSER_COPY[err.type ?? ""] ?? err.message ?? GENERIC_4XX;
-  res.status(status).json({ error: message || GENERIC_4XX });
+  // The routes answer a 4xx themselves. An error that arrives here is of a
+  // library, and its message can quote the request.
+  res.status(status).json({ error: BODY_PARSER_COPY[err.type ?? ""] ?? GENERIC_4XX });
 }

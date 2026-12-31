@@ -1,6 +1,6 @@
 // id: ADR-0001
 // id: ADR-2026-12-31-z99
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "../language.ts";
 import { MonthPicker } from "./MonthPicker.tsx";
@@ -108,5 +108,30 @@ describe("MonthPicker", () => {
     renderPicker("", []);
     expect(screen.getByText("Keine Monate mit Buchungen")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("closes the panel when the focus leaves the picker", () => {
+    render(
+      <>
+        <MonthPicker months={MONTHS} value="2023-12" onChange={vi.fn()} />
+        <button type="button">Danach</button>
+      </>,
+    );
+    openPanel();
+    act(() => screen.getByRole("button", { name: /^Monat:/ }).focus());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    act(() => screen.getByRole("button", { name: "Danach" }).focus());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["Älterer Monat", "2023-02"],
+    ["Neuerer Monat", "2023-02"],
+  ])("keeps the focus when %s reaches the last month", (arrow, value) => {
+    renderPicker(value, ["2023-03", "2023-02", "2023-01"]);
+    const button = screen.getByRole("button", { name: arrow });
+    button.focus();
+    fireEvent.click(button);
+    expect(screen.getByRole("button", { name: /^Monat:/ })).toHaveFocus();
   });
 });

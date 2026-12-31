@@ -92,7 +92,8 @@ export function readJsonFile<T>(
     const code = (e as NodeJS.ErrnoException).code;
     // ENOTDIR: a parent path is a file, so this file cannot exist either.
     if (code === "ENOENT" || code === "ENOTDIR") return ifMissing;
-    throw new Error(`Cannot read ${filePath}`, { cause: e });
+    // `path` is for the log, which shows no message (`logFailure.ts`).
+    throw Object.assign(new Error(`Cannot read ${filePath}`, { cause: e }), { path: filePath });
   }
   let parsed: unknown;
   try {

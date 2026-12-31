@@ -17,6 +17,12 @@ import { CategoryList } from "./CategoryList.tsx";
 import { useCategoryWrites, type CategoryWrites } from "./CategoryWrites.ts";
 import "./settings.css";
 
+/** The openers of the editor besides the categories, which go by their id. */
+const ADD_BUTTON = "add-button";
+const HEADING = "heading";
+
+const takeFocus = (element: HTMLElement | null) => element?.focus();
+
 /** The category in the editor. */
 interface Editing {
   category: Category;
@@ -85,6 +91,8 @@ function useBudgets() {
 }
 
 interface OverviewProps {
+  /** Takes the focus when the overview comes back from the editor. */
+  focusOn: string | null;
   cats: Category[];
   writes: CategoryWrites;
   expanded: ReadonlySet<string>;
@@ -92,17 +100,32 @@ interface OverviewProps {
   onEdit: (editing: Editing) => void;
 }
 
-function Overview({ cats, writes, expanded, onToggle, onEdit }: OverviewProps) {
+function Overview(props: OverviewProps) {
+  const { focusOn, cats, writes, expanded, onToggle, onEdit } = props;
   const t = useTexts(TEXTS);
   const budgets = useBudgets();
   return (
     <>
-      <PageHead title={t.title} sub={t.sub}>
+      <PageHead
+        title={
+          <span tabIndex={-1} ref={focusOn === HEADING ? takeFocus : undefined}>
+            {t.title}
+          </span>
+        }
+        sub={t.sub}
+      >
         <div className="fin-toolbar">
           <Btn variant="secondary" onClick={writes.recategorize.start}>
             <RefreshCw size={14} aria-hidden="true" /> {t.recategorize}
           </Btn>
-          <Btn onClick={() => onEdit({ category: newCategory(), isNew: true })}>{t.add}</Btn>
+          <button
+            type="button"
+            className="ui-btn ui-btn--primary"
+            autoFocus={focusOn === ADD_BUTTON}
+            onClick={() => onEdit({ category: newCategory(), isNew: true })}
+          >
+            {t.add}
+          </button>
         </div>
       </PageHead>
       <Failures writes={writes} />
@@ -116,6 +139,7 @@ function Overview({ cats, writes, expanded, onToggle, onEdit }: OverviewProps) {
           budgets={budgets.data?.budgetStatus ?? []}
           expanded={expanded}
           onToggle={onToggle}
+          focusOn={focusOn}
           onEdit={(category) => onEdit({ category, isNew: false })}
         />
       )}
@@ -140,6 +164,12 @@ function Categories({ cats }: { cats: Category[] }) {
   const writes = useCategoryWrites(cats);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [focusOn, setFocusOn] = useState<string | null>(null);
+
+  function close(opener: string) {
+    setFocusOn(opener);
+    setEditing(null);
+  }
 
   function toggle(catId: string) {
     setExpanded((before) => {
@@ -159,13 +189,18 @@ function Categories({ cats }: { cats: Category[] }) {
           initial={editing.category}
           isNew={editing.isNew}
           writes={writes}
-          onClose={() => setEditing(null)}
+          onClose={() => close(editing.isNew ? ADD_BUTTON : editing.category.id)}
+          onDeleted={() => {
+            const next = cats[cats.findIndex(({ id }) => id === editing.category.id) + 1];
+            close(next?.id ?? HEADING);
+          }}
         />
       </>
     );
   }
   return (
     <Overview
+      focusOn={focusOn}
       cats={cats}
       writes={writes}
       expanded={expanded}

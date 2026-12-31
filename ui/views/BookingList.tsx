@@ -7,6 +7,7 @@ import { CategoryIcon } from "../components/CategoryIcon.tsx";
 import { ExpandableRow } from "../components/ExpandableRow.tsx";
 import { TransactionDetail } from "../components/TransactionDetail.tsx";
 import { useTexts } from "../language.ts";
+import { usePaymentMethodName } from "../lib/paymentMethods.ts";
 import { DeleteButton, useArmed, type DeleteBooking } from "./BookingDelete.tsx";
 import { TEXTS } from "./BookingList.texts.ts";
 
@@ -78,9 +79,10 @@ function amountClass(row: TxRow, neutral: boolean): string {
 
 function RowContent({ row, neutral }: { row: TxRow; neutral: boolean }) {
   const t = useTexts(TEXTS);
+  const methodName = usePaymentMethodName();
   return (
     <>
-      {row._payMethod && <Badge>{row._payMethod}</Badge>}
+      {row._payMethod && <Badge>{methodName(row._payMethod)}</Badge>}
       {neutral && <Badge tone="outline-bad">{t.neutral}</Badge>}
       <span className="fin-row-main">{row.desc}</span>
       <span className={`fin-num fin-buch-amount ${amountClass(row, neutral)}`}>
@@ -118,6 +120,7 @@ export function BookingList(props: BookingListProps) {
               lead={<RowLead row={row} cats={cats} onRecategorize={onRecategorize} />}
               actions={
                 <DeleteButton
+                  rowId={row.txId}
                   name={row.desc}
                   armed={armed === row.txId}
                   disabled={deletion.pendingId === row.txId}

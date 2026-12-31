@@ -9,13 +9,9 @@ import {
   deleteTxFromMonth,
 } from "./tx.ts";
 import { readMetaMonth, patchMetaForTx, deleteMetaForTx, withManualCatSource } from "./meta.ts";
+import { readMetaPatch } from "./metaPatch.ts";
 import { MONTH_RE, validateNewTx, validateTxPatch } from "./txValidate.ts";
-import type {
-  CatSource,
-  CreateTxResponse,
-  PatchTxResponse,
-  TxMeta,
-} from "../../shared/kernel/types.ts";
+import type { CreateTxResponse, PatchTxResponse } from "../../shared/kernel/types.ts";
 
 export const txRouter = Router();
 
@@ -25,15 +21,6 @@ export const txRouter = Router();
  * per ADR-0004 decision 4, and it names the format instead of "ungültig".
  */
 const MONTH_ERROR = "Monat muss das Format YYYY-MM haben (z. B. 2026-09)";
-
-const CAT_SOURCES: readonly CatSource[] = ["auto", "rule", "manual"];
-
-/** `true` when `catSource` is absent or one of `CatSource`. */
-function isAcceptableCatSource(catSource: unknown): boolean {
-  return catSource === undefined || CAT_SOURCES.includes(catSource as CatSource);
-}
-
-const CAT_SOURCE_ERROR = "catSource muss auto, rule oder manual sein";
 
 txRouter.get("/", (_req: Request, res: Response) => {
   res.json({ months: listTxMonths() });
@@ -74,12 +61,9 @@ txRouter.patch("/:month/meta/:txId", (req: Request, res: Response) => {
   const month = String(req.params.month);
   const txId = String(req.params.txId);
   if (!MONTH_RE.test(month)) return void res.status(400).json({ error: MONTH_ERROR });
-  const patch = req.body as Partial<Omit<TxMeta, "txId">> | undefined;
-  if (!patch || typeof patch !== "object" || Array.isArray(patch))
-    return void res.status(400).json({ error: "Objekt als Body erwartet" });
-  if (!isAcceptableCatSource(patch.catSource))
-    return void res.status(400).json({ error: CAT_SOURCE_ERROR });
-  res.json(patchMetaForTx(month, txId, withManualCatSource(patch)));
+  const read = readMetaPatch(req.body);
+  if ("error" in read) return void res.status(400).json(read);
+  res.json(patchMetaForTx(month, txId, withManualCatSource(read.patch)));
 });
 
 // DELETE /api/tx/:month/meta/:txId → 204

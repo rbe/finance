@@ -10,6 +10,7 @@ import type {
   Transaction,
   TxMeta,
 } from "../../shared/kernel/types.ts";
+import { logFailure } from "../core/logFailure.ts";
 
 /**
  * `POST /api/import/commit` (ADR-0003 decision 6). The import used to be
@@ -125,7 +126,7 @@ function removeCancelledRows(
     try {
       removed += deleteTxsFromMonth(month, txIds);
     } catch (e) {
-      console.error(`[import] removal in ${month} failed:`, e);
+      logFailure(`[import] removal in ${month} failed`, e);
       failures.push({ month, error: publicServerErrorMessage(e) });
     }
   }
@@ -184,7 +185,7 @@ function addImportedRows(
       writeTxMonth(month, [...existing, ...fresh]);
       added += fresh.length;
     } catch (e) {
-      console.error(`[import] commit of ${month} failed:`, e);
+      logFailure(`[import] commit of ${month} failed`, e);
       failures.push({ month, error: publicServerErrorMessage(e) });
     }
   }

@@ -9,6 +9,7 @@ import {
   TOKEN_FILE_NAME,
   TOKEN_FILE_VARIABLE,
 } from "@rbe/orgme-contract";
+import { StartError } from "./startError.ts";
 
 // How Finanzen starts: alone, or in the pod of OrgMe (ADR-2026-12-31-z99).
 
@@ -54,7 +55,7 @@ Environment:
     The data folder in the pod of OrgMe. Finanzen then listens on
     127.0.0.1:${SUBSYSTEM_PORTS.finance}, and every request needs the token.
   ${TOKEN_FILE_VARIABLE}
-    The token file. Default: ${TOKEN_FILE_NAME} in the data folder.`;
+    The token file in the pod. Default: ${TOKEN_FILE_NAME} in the data folder.`;
 
 function ownFolder(env: NodeJS.ProcessEnv): string {
   const dataHome = env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share");
@@ -63,7 +64,8 @@ function ownFolder(env: NodeJS.ProcessEnv): string {
 
 function readPort(text: string): number {
   const port = Number(text);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Invalid port: ${text}`);
+  if (!Number.isInteger(port) || port < 0 || port > 65535)
+    throw new StartError(`Invalid port: ${text}`);
   return port;
 }
 
@@ -71,7 +73,7 @@ function readCommand(help: boolean, name: string | undefined): StartOptions["com
   if (help) return "help";
   if (name === undefined) return "serve";
   if (name === "sign-in") return name;
-  throw new Error(`Unknown command: ${name}`);
+  throw new StartError(`Unknown command: ${name}`);
 }
 
 export function startOptions(args: string[], env: NodeJS.ProcessEnv): StartOptions {
@@ -85,6 +87,9 @@ export function startOptions(args: string[], env: NodeJS.ProcessEnv): StartOptio
     },
   });
   const inPod = Boolean(env[SUBSYSTEM_DIR_VARIABLE]);
+  // OrgMe sets both. With the token alone, /health and the page would be open.
+  if (env[TOKEN_FILE_VARIABLE] && !inPod)
+    throw new StartError(`${TOKEN_FILE_VARIABLE} needs ${SUBSYSTEM_DIR_VARIABLE}`);
   const folder = path.resolve(env[SUBSYSTEM_DIR_VARIABLE] || ownFolder(env));
   return {
     command: readCommand(values.help, positionals[0]),

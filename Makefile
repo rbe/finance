@@ -61,7 +61,7 @@ SMOKE_PAGE_NEEDLE = id="root"
 DEMO =
 DEMO_DIR ?= build/demo
 DEMO_PATH = $(abspath $(DEMO_DIR))
-DATA_DIR ?= $${XDG_DATA_HOME:-$$HOME/.local/share}/finance
+DATA_DIR ?= $${FINANCE_DIR:-$${XDG_DATA_HOME:-$$HOME/.local/share}/finance}
 ifeq ($(DEMO),1)
 DATA_DIR = $(DEMO_PATH)/orgme/finance
 endif
