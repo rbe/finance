@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetic camt.053.001.08 file with two daily statements for one account,
+  as banks deliver a download that spans several days. All names and IBANs
+  are invented.
+  2 Nov: 4182.35 - 12.00 - 9.99 = 4160.36
+  3 Nov: 4160.36 - 12.00 + 50.00 = 4198.36
+  The 12.00 drugstore payment on each day is two different purchases.
+-->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>MSG-20261104-0007</MsgId>
+      <CreDtTm>2026-11-04T06:05:00+01:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>2026-11-02-00211</Id>
+      <ElctrncSeqNb>211</ElctrncSeqNb>
+      <CreDtTm>2026-11-03T05:58:00+01:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE00500000000000000001</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Svcr><FinInstnId><BICFI>MUSTDEFFXXX</BICFI><Nm>Musterbank</Nm></FinInstnId></Svcr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">4182.35</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-01</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">4160.36</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-02</Dt></Dt>
+      </Bal>
+      <Ntry>
+        <Amt Ccy="EUR">12.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-02</Dt></BookgDt>
+        <ValDt><Dt>2026-11-02</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Drogerie Muster</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Drogerie Muster//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">9.99</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-02</Dt></BookgDt>
+        <ValDt><Dt>2026-11-02</Dt></ValDt>
+        <AcctSvcrRef>2026110200067890</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>STREAM-2026-11-5521</EndToEndId>
+              <MndtId>STREAM-MANDAT-5521</MndtId>
+            </Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Streamingdienst Muster</Nm></Pty></Cdtr>
+              <CdtrAcct><Id><IBAN>DE00500000000000009004</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Abo November 2026</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>FOLGELASTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+    <Stmt>
+      <Id>2026-11-03-00212</Id>
+      <ElctrncSeqNb>212</ElctrncSeqNb>
+      <CreDtTm>2026-11-04T06:01:00+01:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE00500000000000000001</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Svcr><FinInstnId><BICFI>MUSTDEFFXXX</BICFI><Nm>Musterbank</Nm></FinInstnId></Svcr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">4160.36</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-02</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">4198.36</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-03</Dt></Dt>
+      </Bal>
+      <Ntry>
+        <Amt Ccy="EUR">12.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-03</Dt></BookgDt>
+        <ValDt><Dt>2026-11-03</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Drogerie Muster</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Drogerie Muster//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">50.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-03</Dt></BookgDt>
+        <ValDt><Dt>2026-11-03</Dt></ValDt>
+        <AcctSvcrRef>2026110300078901</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties>
+              <Dbtr><Pty><Nm>Erika Beispiel</Nm></Pty></Dbtr>
+              <DbtrAcct><Id><IBAN>DE00500000000000009005</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Konzertkarte danke</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GUTSCHR. ÜBERWEISUNG</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

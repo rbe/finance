@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>MSG-DUP-0001</MsgId>
+      <CreDtTm>2026-02-01T09:00:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>STMT-DUP</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <CreDtTm>2026-02-01T09:00:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE00100000000000000002</IBAN></Id>
+        <Ownr><Nm>Muster Bank</Nm></Ownr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">100.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-01-01</Dt></Dt>
+      </Bal>
+      <!--
+        Two BYTE-IDENTICAL entries with no AcctSvcrRef (e.g. two identical coffee
+        purchases at the same shop on the same day). They are genuinely distinct
+        bookings, so the parser must emit two distinct txIds via the per-file
+        occurrence counter, and reproduce the same pair on re-parse.
+      -->
+      <Ntry>
+        <Amt Ccy="EUR">4.50</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-10</Dt></BookgDt>
+        <ValDt><Dt>2026-01-10</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Coffee Corner</Nm></Pty></Cdtr>
+            </RltdPties>
+            <RmtInf><Ustrd>Kartenzahlung Coffee Corner</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">4.50</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-10</Dt></BookgDt>
+        <ValDt><Dt>2026-01-10</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Coffee Corner</Nm></Pty></Cdtr>
+            </RltdPties>
+            <RmtInf><Ustrd>Kartenzahlung Coffee Corner</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

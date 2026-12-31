@@ -1,0 +1,153 @@
+/* The styles of the page Einstellungen. --cat is the colour that the owner chose. */
+
+.fin-settings-list .fin-row-line {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.fin-settings-list .fin-row-open {
+  flex: 0 0 auto;
+}
+
+.fin-settings-reorder {
+  display: inline-flex;
+  min-width: 56px;
+}
+
+.fin-settings-edit {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 4px;
+  text-align: left;
+}
+
+.fin-settings-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.fin-settings-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fin-settings-budget {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.fin-settings-budget .fin-track {
+  width: 90px;
+}
+
+.fin-settings-budget-field {
+  width: 110px;
+}
+
+.fin-settings-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.fin-settings-keyword {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 4px 2px 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.fin-settings-keyword button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.fin-settings-add {
+  width: 140px;
+}
+
+.fin-settings-drop {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+
+.fin-settings-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.fin-settings-set {
+  border: 0;
+  margin-inline: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.fin-settings-set legend {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.fin-settings-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fin-settings-pick {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.fin-settings-pick[aria-pressed="true"] {
+  border: 2px solid var(--fg);
+  background: var(--accent-soft);
+}
+
+.fin-settings-swatch,
+.fin-settings-swatch[aria-pressed="true"] {
+  background: var(--cat);
+  border-radius: 50%;
+}
+
+.fin-settings-delete {
+  margin-left: auto;
+  color: var(--bad);
+}
+
+@media (max-width: 700px) {
+  .fin-settings-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The tick must read on every colour. */
+.fin-settings-swatch svg {
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--surface);
+}

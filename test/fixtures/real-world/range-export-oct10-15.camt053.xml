@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetic date-range download (camt.053.001.08), 10–15 Oct, taken on
+  16 Oct. Like many online banks, the bank numbers each download as its own
+  statement. range-export-oct12-20.camt053.xml is a later download whose range
+  overlaps this one on 12–15 Oct. All names and IBANs are invented.
+  1000.00 - 41.20 - 19.99 = 938.81
+-->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>UMS-20261016-101500</MsgId>
+      <CreDtTm>2026-10-16T10:15:00+02:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>UMSATZEXPORT-20261016-101500</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <CreDtTm>2026-10-16T10:15:00+02:00</CreDtTm>
+      <FrToDt>
+        <FrDtTm>2026-10-10T00:00:00+02:00</FrDtTm>
+        <ToDtTm>2026-10-15T23:59:59+02:00</ToDtTm>
+      </FrToDt>
+      <Acct>
+        <Id><IBAN>DE00500000000000000003</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Svcr><FinInstnId><BICFI>MUSTDEFFXXX</BICFI><Nm>Musterbank</Nm></FinInstnId></Svcr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">1000.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-10-09</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">938.81</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-10-15</Dt></Dt>
+      </Bal>
+      <Ntry>
+        <Amt Ccy="EUR">41.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-12</Dt></BookgDt>
+        <ValDt><Dt>2026-10-12</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Supermarkt Muster</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Supermarkt Muster//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">19.99</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-14</Dt></BookgDt>
+        <ValDt><Dt>2026-10-14</Dt></ValDt>
+        <AcctSvcrRef>2026101400090123</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>VERS-2026-10-1188</EndToEndId>
+              <MndtId>VERS-MANDAT-1188</MndtId>
+            </Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Versicherung Muster AG</Nm></Pty></Cdtr>
+              <CdtrAcct><Id><IBAN>DE00500000000000009007</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Haftpflicht Beitrag 10/2026</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>FOLGELASTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

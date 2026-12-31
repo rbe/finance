@@ -1,0 +1,73 @@
+{
+  "name": "@rbe/finance",
+  "version": "0.1.0",
+  "description": "Finanzen of OrgMe: ledger, bank imports, depot, and statistics.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rbe/finance.git"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25"
+  },
+  "exports": {
+    "./ui": "./ui/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "ui",
+    "shared",
+    "!**/*.test.*",
+    "!ui/test-setup.ts",
+    "!ui/testing/**"
+  ],
+  "scripts": {
+    "build:page": "vite build",
+    "build:server": "vite build --config vite.server.config.ts",
+    "demo-data": "node server/demo/demoDataMain.ts",
+    "test": "vitest run",
+    "contract-check": "orgme-contract-check shared/openapi.json"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.45.1",
+    "lucide-react": "^1.7.0",
+    "recharts": "^3.8.0"
+  },
+  "peerDependencies": {
+    "@rbe/orgme-contract": "*",
+    "@rbe/orgme-ui": "*",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@rbe/orgme-contract": "github:rbe/orgme-contract#4e6d0d1a9bae53b5e8a210abcf309b44b218d930",
+    "@rbe/orgme-ui": "github:rbe/orgme-ui#v0.1.2",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "@xmldom/xmldom": "^0.9.9",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "express": "^4.21.2",
+    "globals": "17.14.0",
+    "jsdom": "31.0.1",
+    "prettier": "3.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "zod": "^4.6.7"
+  }
+}

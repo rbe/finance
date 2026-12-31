@@ -1,0 +1,90 @@
+/* The bookings of the Haushaltsbuch and of one category. */
+
+.fin-buch-search {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.fin-buch-toolbar select {
+  max-width: 100%;
+}
+
+.fin-buch-head,
+.fin-buch-day {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.fin-buch-head {
+  font-size: 14px;
+}
+
+.fin-buch-day {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 12px 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fin-buch-amount {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.fin-buch-neutral {
+  color: var(--muted);
+}
+
+.fin-buch-icon {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.fin-buch-armed {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.fin-buch-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.fin-buch-badges .ui-badge {
+  white-space: normal;
+}
+
+.fin-buch-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.fin-buch-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px 24px;
+}
+
+.fin-buch-group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fin-buch-group .ui-dl {
+  grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
+  margin: 0;
+}
+
+.fin-buch-group p {
+  margin: 0;
+  font-size: 13px;
+}

@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetic month statement (camt.053.001.08) shaped like a German Girokonto
+  export: one <Stmt>, opening and closing balance, and the usual mix of
+  entries. All names and IBANs are invented.
+  Balance check: 2340.17 - 1391.82 + 3234.00 = 4182.35 (CLBD).
+-->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>MSG-20261101-0001</MsgId>
+      <CreDtTm>2026-11-01T06:12:00+01:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>KTOAUSZ-2026-10</Id>
+      <ElctrncSeqNb>10</ElctrncSeqNb>
+      <LglSeqNb>10</LglSeqNb>
+      <CreDtTm>2026-11-01T06:12:00+01:00</CreDtTm>
+      <FrToDt>
+        <FrDtTm>2026-10-01T00:00:00+02:00</FrDtTm>
+        <ToDtTm>2026-10-31T23:59:59+01:00</ToDtTm>
+      </FrToDt>
+      <Acct>
+        <Id><IBAN>DE00500000000000000001</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Ownr><Nm>Max Mustermann</Nm></Ownr>
+        <Svcr><FinInstnId><BICFI>MUSTDEFFXXX</BICFI><Nm>Musterbank</Nm></FinInstnId></Svcr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">2340.17</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-09-30</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">4182.35</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-10-31</Dt></Dt>
+      </Bal>
+
+      <!-- Rent: standing order (Dauerauftrag), outgoing. -->
+      <Ntry>
+        <Amt Ccy="EUR">950.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-01</Dt></BookgDt>
+        <ValDt><Dt>2026-10-01</Dt></ValDt>
+        <AcctSvcrRef>2026100100012345</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>NSTO+117+00900</Cd><Issr>DK</Issr></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Wohnbau Muster eG</Nm></Pty></Cdtr>
+              <CdtrAcct><Id><IBAN>DE00500000000000009001</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Miete Oktober Whg. 3 links</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>DAUERAUFTRAG</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Utilities: SEPA direct debit with mandate. -->
+      <Ntry>
+        <Amt Ccy="EUR">64.90</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-02</Dt></BookgDt>
+        <ValDt><Dt>2026-10-02</Dt></ValDt>
+        <AcctSvcrRef>2026100200023456</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>SWM-2026-10-778899</EndToEndId>
+              <MndtId>MANDAT-778899</MndtId>
+            </Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Stadtwerke Musterstadt</Nm></Pty></Cdtr>
+              <CdtrAcct><Id><IBAN>DE00500000000000009002</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Abschlag Strom Oktober 2026</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>FOLGELASTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Two identical card payments on one day, no AcctSvcrRef. -->
+      <Ntry>
+        <Amt Ccy="EUR">23.45</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-04</Dt></BookgDt>
+        <ValDt><Dt>2026-10-04</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Supermarkt Muster</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Supermarkt Muster//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">23.45</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-04</Dt></BookgDt>
+        <ValDt><Dt>2026-10-04</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Supermarkt Muster</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Supermarkt Muster//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Apple Pay; booking date as date-time. -->
+      <Ntry>
+        <Amt Ccy="EUR">4.80</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><DtTm>2026-10-07T08:41:13+02:00</DtTm></BookgDt>
+        <ValDt><Dt>2026-10-07</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Baeckerei Korn</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Baeckerei Korn//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>Apple Pay KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Card payment abroad: booked in EUR, instructed in USD. -->
+      <Ntry>
+        <Amt Ccy="EUR">18.32</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-10</Dt></BookgDt>
+        <ValDt><Dt>2026-10-09</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <AmtDtls>
+              <InstdAmt><Amt Ccy="USD">19.99</Amt></InstdAmt>
+              <TxAmt><Amt Ccy="EUR">18.32</Amt></TxAmt>
+            </AmtDtls>
+            <RltdPties><Cdtr><Pty><Nm>Online Store Inc</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Online Store Inc//Seattle/US 19,99 USD Kurs 1,0912</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Transfer to the holder's own savings account: money stays theirs. -->
+      <Ntry>
+        <Amt Ccy="EUR">300.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-15</Dt></BookgDt>
+        <ValDt><Dt>2026-10-15</Dt></ValDt>
+        <AcctSvcrRef>2026101500034567</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Max Mustermann</Nm></Pty></Cdtr>
+              <CdtrAcct><Id><IBAN>DE00500000000000000002</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Sparen Tagesgeld</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>ÜBERWEISUNG</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Refund from the supermarket, incoming. -->
+      <Ntry>
+        <Amt Ccy="EUR">23.45</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-20</Dt></BookgDt>
+        <ValDt><Dt>2026-10-20</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Dbtr><Pty><Nm>Supermarkt Muster</Nm></Pty></Dbtr></RltdPties>
+            <RmtInf><Ustrd>Gutschrift Supermarkt Muster//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO GUTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Salary: purpose SALA, Verwendungszweck split over two <Ustrd>. -->
+      <Ntry>
+        <Amt Ccy="EUR">3210.55</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-28</Dt></BookgDt>
+        <ValDt><Dt>2026-10-28</Dt></ValDt>
+        <AcctSvcrRef>2026102800045678</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>LOHN-2026-10-4711</EndToEndId></Refs>
+            <RltdPties>
+              <Dbtr><Pty><Nm>Muster GmbH</Nm></Pty></Dbtr>
+              <DbtrAcct><Id><IBAN>DE00500000000000009003</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <Purp><Cd>SALA</Cd></Purp>
+            <RmtInf>
+              <Ustrd>LOHN/GEHALT 10/2026</Ustrd>
+              <Ustrd>PERS.NR. 4711</Ustrd>
+            </RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>LOHN, GEHALT, RENTE</AddtlNtryInf>
+      </Ntry>
+
+      <!-- Account fee: no counterparty, code at entry level. -->
+      <Ntry>
+        <Amt Ccy="EUR">6.90</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-10-31</Dt></BookgDt>
+        <ValDt><Dt>2026-10-31</Dt></ValDt>
+        <AcctSvcrRef>2026103100056789</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>NCHG+805+00000</Cd><Issr>DK</Issr></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <RmtInf><Ustrd>Entgelt Kontofuehrung 10/2026</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>ABSCHLUSS</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

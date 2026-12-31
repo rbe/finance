@@ -1,0 +1,324 @@
+/*
+ * The styles of the finance pages. The colours are the variables of
+ * @rbe/orgme-ui (ADR-0026 of rbe/finanzdesk). The shell gives the plain
+ * elements, the ui- classes, and the margins of the page. Every class here
+ * starts with "fin", so that no style reaches another part of the shell.
+ */
+
+.fin {
+  overflow-wrap: break-word;
+}
+
+/* Layout */
+.fin-page {
+  display: grid;
+  gap: 16px;
+}
+
+.fin-page > *,
+.fin-columns > *,
+.fin-stack > * {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.fin-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.fin-columns {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+}
+
+.fin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.fin-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fin-inline {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* The controls in the head of a page. */
+.fin-page > header > .fin-toolbar {
+  margin-top: 12px;
+}
+
+/* The first cell of a table row names the row. */
+.fin tbody th,
+.fin tfoot th {
+  color: inherit;
+  font-size: inherit;
+  padding: 8px 8px 8px 0;
+  vertical-align: top;
+}
+
+.fin tr:last-child > th[scope="row"] {
+  border-bottom: 0;
+}
+
+/* Text */
+.fin-hint {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.fin-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fin-mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.fin-ok {
+  color: var(--ok);
+}
+
+.fin-bad {
+  color: var(--bad);
+}
+
+/* Lists */
+.fin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fin-list--grid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.fin-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fin-row {
+  border-bottom: 1px solid var(--line);
+}
+
+.fin-row:last-child {
+  border-bottom: 0;
+}
+
+.fin-row-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.fin-row-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 4px;
+  text-align: left;
+}
+
+.fin-row-main {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.fin-row-detail {
+  padding: 4px 0 16px;
+}
+
+/* Fields */
+.fin-form {
+  display: grid;
+  gap: 12px;
+}
+
+.fin-field {
+  display: grid;
+  gap: 4px;
+}
+
+.fin-field > label,
+.fin-field > span:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fin-field > :is(input, select, textarea) {
+  width: 100%;
+}
+
+.fin-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Month picker */
+.fin-months {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  justify-self: start;
+}
+
+.fin-months-panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(340px, calc(100vw - 32px));
+  display: grid;
+  gap: 12px;
+}
+
+.fin-months-list {
+  max-height: 300px;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+}
+
+.fin-months-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.fin-months-grid .ui-chip {
+  padding-inline: 4px;
+}
+
+.fin-months-grid .ui-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Categories and bars. --cat is the colour that the owner chose. */
+.fin-cat {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--cat);
+  background: color-mix(in srgb, var(--cat) 18%, var(--surface));
+}
+
+.fin-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cat);
+  border: 1px solid var(--muted);
+}
+
+.fin-track {
+  height: 6px;
+  margin: 4px 0;
+  border-radius: 999px;
+  background: var(--side-s-soft);
+  overflow: hidden;
+}
+
+.fin-track-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.fin-track-fill--over {
+  background: var(--bad);
+}
+
+/* Charts */
+.fin-tip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.fin-tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.fin-legend-line {
+  width: 24px;
+  border-top: 2px solid currentcolor;
+}
+
+.fin-legend-line--dashed {
+  border-top-style: dashed;
+}
+
+/* Messages */
+.fin-alert {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.fin-alert-line {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.fin-failed-writes {
+  position: fixed;
+  z-index: 60;
+  inset: auto 16px 16px auto;
+  max-width: min(420px, calc(100vw - 32px));
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+@media (max-width: 900px) {
+  .fin-columns {
+    grid-template-columns: 1fr;
+  }
+}

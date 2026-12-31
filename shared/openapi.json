@@ -1,0 +1,4059 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Finanzen of OrgMe",
+    "version": "1",
+    "description": "The ledger, the bank imports, the depot, and the statistics. Every amount is an integer number of cents. In the pod of OrgMe each route needs the token. Alone, a browser signs in with a link, and GET /health and /api/session are open."
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Name, version, and contract version of the subsystem",
+        "responses": {
+          "200": {
+            "description": "The subsystem runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/tools": {
+      "get": {
+        "operationId": "tools",
+        "summary": "Rule 17, optional: the tools that the OrgMe assistant and /mcp may call, at most 30",
+        "responses": {
+          "200": {
+            "description": "The tools of the subsystem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/assistant/{tool}": {
+      "post": {
+        "operationId": "callTool",
+        "summary": "Runs one tool of GET /tools. The body holds the arguments that its input schema names",
+        "parameters": [
+          {
+            "name": "tool",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file or the arguments cannot be used. The text says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/session": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Whether the browser is signed in. Only when Finanzen runs alone",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionState"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "signIn",
+        "summary": "Signs a browser in with the code of a sign-in link. Only when Finanzen runs alone",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code"],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/kv/{key}": {
+      "get": {
+        "operationId": "getDocument",
+        "summary": "One settings document of the ledger, such as the categories. null when there is none",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": ["value"],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "The document as JSON text."
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveDocument",
+        "summary": "Replaces one settings document of the ledger",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["value"],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "The document as JSON text."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tx": {
+      "get": {
+        "operationId": "listMonths",
+        "summary": "The months that have bookings",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["months"],
+                  "properties": {
+                    "months": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tx/{month}": {
+      "get": {
+        "operationId": "getMonth",
+        "summary": "The bookings of one month",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Transaction"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBooking",
+        "summary": "Adds one booking",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Transaction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "A record with this id exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMonth",
+        "summary": "Deletes the bookings of one month",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tx/{month}/meta": {
+      "get": {
+        "operationId": "getMonthMeta",
+        "summary": "What the owner added to the bookings of one month",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TxMeta"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tx/{month}/meta/{txId}": {
+      "patch": {
+        "operationId": "updateBookingMeta",
+        "summary": "Changes the category, the note, or the visibility of one booking",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "name": "txId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxMeta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBookingMeta",
+        "summary": "Removes what the owner added to one booking",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "name": "txId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. The answer has no body."
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tx/{month}/{txId}": {
+      "patch": {
+        "operationId": "updateBooking",
+        "summary": "Changes one booking",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "name": "txId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBooking",
+        "summary": "Deletes one booking",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "name": "txId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. The answer has no body."
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/parse": {
+      "post": {
+        "operationId": "parseStatement",
+        "summary": "Reads one bank file: CAMT XML, or a CSV export of the card or of the depot account. It writes nothing",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["transactions", "metas", "meta"],
+                  "properties": {
+                    "transactions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Transaction"
+                      }
+                    },
+                    "metas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TxMeta"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ParseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "The body is larger than 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file or the arguments cannot be used. The text says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/commit": {
+      "post": {
+        "operationId": "commitImport",
+        "summary": "Stores the bookings of a preview. A booking that exists stays as it is",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCommitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCommitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "The body is larger than 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recategorize": {
+      "post": {
+        "operationId": "recategorize",
+        "summary": "Applies the keyword rules to each booking without a category of the owner",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["updated", "months", "kept"],
+                  "properties": {
+                    "updated": {
+                      "type": "integer"
+                    },
+                    "months": {
+                      "type": "integer"
+                    },
+                    "kept": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring/ignore": {
+      "post": {
+        "operationId": "toggleIgnored",
+        "summary": "Hides one recurring payment from the list, or shows it again",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ignored", "active"],
+                  "properties": {
+                    "ignored": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "active": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring/recategorize": {
+      "post": {
+        "operationId": "categorizeRecurring",
+        "summary": "Sets the category of each booking of one recurring payment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key", "catId"],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "catId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["updated"],
+                  "properties": {
+                    "updated": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring/reminder": {
+      "post": {
+        "operationId": "setReminder",
+        "summary": "Sets or clears the reminder of one recurring payment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["key", "date"],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring/rules": {
+      "get": {
+        "operationId": "listRules",
+        "summary": "The rules for recurring bookings",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringRule"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRule",
+        "summary": "Creates a rule for recurring bookings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring/rules/{id}": {
+      "patch": {
+        "operationId": "updateRule",
+        "summary": "Changes a rule and assigns the bookings again",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringRule"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRule",
+        "summary": "Deletes a rule. The bookings stay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. The answer has no body."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring/rules/{id}/rematch": {
+      "post": {
+        "operationId": "rematchRule",
+        "summary": "Assigns the bookings to one rule again",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["updated"],
+                  "properties": {
+                    "updated": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring/rules/from-detection": {
+      "post": {
+        "operationId": "createRuleFromDetection",
+        "summary": "Creates a rule from a recurring payment that Finanzen found",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": ["expense", "income"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/dashboard": {
+      "get": {
+        "operationId": "getDashboard",
+        "summary": "The totals, the categories, and the budgets of one month",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/transactions": {
+      "get": {
+        "operationId": "getTransactionList",
+        "summary": "The bookings of one month, grouped by day",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["all", "income", "expense"]
+            }
+          },
+          {
+            "name": "cat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionsStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/recurring": {
+      "get": {
+        "operationId": "getRecurring",
+        "summary": "The recurring payments that Finanzen found",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/jahresansicht": {
+      "get": {
+        "operationId": "getYear",
+        "summary": "The totals of one year by month and category",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JahresansichtStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/kategorie": {
+      "get": {
+        "operationId": "getCategory",
+        "summary": "The bookings of one category in one month",
+        "parameters": [
+          {
+            "name": "cat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KategorieStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/depot": {
+      "get": {
+        "operationId": "getDepot",
+        "summary": "The positions, the gains, and the cash flows of the depot",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/depot/what-if": {
+      "get": {
+        "operationId": "simulateTrade",
+        "summary": "What a purchase or a sale does to one position. It stores nothing",
+        "parameters": [
+          {
+            "name": "isin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["buy", "sell"]
+            }
+          },
+          {
+            "name": "qty",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotWhatIf"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/depot/positions": {
+      "put": {
+        "operationId": "uploadPositions",
+        "summary": "Replaces the positions with the holdings export of the bank",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotPositionsUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "The body is larger than 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file or the arguments cannot be used. The text says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/depot/watchlist": {
+      "put": {
+        "operationId": "uploadWatchlist",
+        "summary": "Replaces the watched securities with the watchlist export of the bank",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotWatchlistUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "The body is larger than 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file or the arguments cannot be used. The text says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/depot/prices/{isin}": {
+      "put": {
+        "operationId": "setPrice",
+        "summary": "Enters a price of the owner for one security",
+        "parameters": [
+          {
+            "name": "isin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotPriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotPriceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePrice",
+        "summary": "Removes the price of the owner. The price of the bank counts again",
+        "parameters": [
+          {
+            "name": "isin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done. The answer has no body."
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "There is no such record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A file of the ledger cannot be read or written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The token of the file that ORGME_TOKEN_FILE names."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "The header Authorization: Bearer <token> is missing or wrong.",
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "const": "Bearer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": ["name", "version", "contract"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contract": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tools": {
+            "type": "boolean",
+            "description": "Rule 17: true when the subsystem answers GET /tools."
+          }
+        }
+      },
+      "Tool": {
+        "type": "object",
+        "required": ["name", "description", "input", "method", "path", "kind", "external"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "description": "Unique in the list. OrgMe puts the subsystem name and _ in front."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "What the tool does and what it answers, for a model."
+          },
+          "input": {
+            "type": "object",
+            "description": "A JSON Schema of type object for the arguments."
+          },
+          "method": {
+            "type": "string",
+            "enum": ["GET", "POST", "PUT", "DELETE"]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "A route of the subsystem. A part {x} takes the required argument x."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["read", "write", "delete"]
+          },
+          "external": {
+            "type": "boolean",
+            "description": "True when the tool makes the subsystem connect to a host outside the machine."
+          },
+          "hosts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+            },
+            "description": "Only with external true: the hosts that the tool connects to, when no argument holds their address."
+          }
+        }
+      },
+      "ToolList": {
+        "type": "object",
+        "required": ["tools"],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            }
+          }
+        }
+      },
+      "BalInfo": {
+        "properties": {
+          "dt": {
+            "type": "string"
+          },
+          "valCents": {
+            "description": "Signed integer cents (ADR-0016).",
+            "type": "number"
+          }
+        },
+        "required": ["valCents", "dt"],
+        "type": "object"
+      },
+      "CancelledStoredTx": {
+        "description": "A stored row that a later export lists as cancelled (ADR-0021).",
+        "properties": {
+          "amountCents": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "month": {
+            "$ref": "#/components/schemas/MonthKey"
+          },
+          "txId": {
+            "type": "string"
+          }
+        },
+        "required": ["month", "txId", "date", "amountCents", "desc"],
+        "type": "object"
+      },
+      "CatSource": {
+        "description": "Who set `TxMeta.catOverride` (ORGME-CAT-PROVENANCE). Precedence at import is `rule` over `auto`; nothing automatic replaces a `manual` category.\n\n- `\"auto\"` — the keyword rules (`fdv2_cat_rules`), at import or by   `POST /api/recategorize`. The only kind a keyword change recomputes.\n- `\"rule\"` — a recurring rule's `defaultCat` (ADR-0014), at import or when   a rule is bound to an uncategorised row.\n- `\"manual\"` — the owner picked it: the booking form, the recategorise   dialog, a changed category in the import preview, or an Abo's bulk change.",
+        "enum": ["auto", "rule", "manual"],
+        "type": "string"
+      },
+      "Cents": {
+        "description": "A signed integer number of cents. Documentation alias — TS has no newtype.",
+        "type": "number"
+      },
+      "DashboardStats": {
+        "description": "All `*Cents` fields are signed integer cents (ADR-0016).",
+        "properties": {
+          "balanceCents": {
+            "type": "number"
+          },
+          "budgetStatus": {
+            "items": {
+              "properties": {
+                "budgetCents": {
+                  "type": "number"
+                },
+                "catId": {
+                  "type": "string"
+                },
+                "over": {
+                  "type": "boolean"
+                },
+                "pct": {
+                  "description": "Percent, not money.",
+                  "type": "number"
+                },
+                "spentCents": {
+                  "type": "number"
+                }
+              },
+              "required": ["catId", "spentCents", "budgetCents", "pct", "over"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "byCat": {
+            "items": {
+              "properties": {
+                "catId": {
+                  "type": "string"
+                },
+                "spentCents": {
+                  "type": "number"
+                }
+              },
+              "required": ["catId", "spentCents"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "deduplicatedCount": {
+            "type": "number"
+          },
+          "expected": {
+            "items": {
+              "$ref": "#/components/schemas/ExpectedOccurrence"
+            },
+            "type": "array"
+          },
+          "expectedExpenseCents": {
+            "type": "number"
+          },
+          "expectedIncomeCents": {
+            "type": "number"
+          },
+          "expenseCents": {
+            "type": "number"
+          },
+          "incomeCents": {
+            "type": "number"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthKey"
+            },
+            "type": "array"
+          },
+          "neutralInCents": {
+            "description": "Rows of neutral categories this month (ADR-0019), the „Umbuchungen“ line: money in (≥ 0) and out (≤ 0), signed integer cents. They are in none of the totals above.",
+            "type": "number"
+          },
+          "neutralOutCents": {
+            "type": "number"
+          },
+          "saveRate": {
+            "description": "Percent, not money.",
+            "type": "number"
+          },
+          "totalBudgetCents": {
+            "description": "Sum of every configured category budget (`fdv2_cats`), integer cents.\n\nServer-authoritative so the category editor renders the total instead of reducing the category list in JSX (ADR-0001). Whenever `budgetStatus` is populated this is exactly `budgetStatus.reduce((s, b) => s + b.budgetCents, 0)` — both come from the same `fdv2_cats` read, and both cover every category that is not neutral (ADR-0019).\n\nIt is **month-independent**: it describes the configured budgets, not the requested month, so it is reported with its real value even when no transaction month exists yet and `budgetStatus` is therefore empty.",
+            "type": "number"
+          },
+          "trend": {
+            "description": "The months **ending at the requested month**, in calendar order — at most six, and fewer near the start of the ledger (the window is not padded).\n\nIt counts months that have transactions, not calendar months: a month with none is absent from `months` and from this window, the same meaning `months` carries elsewhere in this payload.\n\nAnchored to the requested month rather than to the newest one, so the totals above and this trend always describe the same period (`ORGME-DASH-TREND`).",
+            "items": {
+              "properties": {
+                "expenseCents": {
+                  "type": "number"
+                },
+                "incomeCents": {
+                  "type": "number"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "month": {
+                  "$ref": "#/components/schemas/MonthKey"
+                }
+              },
+              "required": ["month", "label", "incomeCents", "expenseCents"],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "months",
+          "incomeCents",
+          "expenseCents",
+          "balanceCents",
+          "saveRate",
+          "byCat",
+          "trend",
+          "budgetStatus",
+          "totalBudgetCents",
+          "neutralInCents",
+          "neutralOutCents",
+          "expected",
+          "expectedIncomeCents",
+          "expectedExpenseCents",
+          "deduplicatedCount"
+        ],
+        "type": "object"
+      },
+      "DateString": {
+        "description": "ISO date string \"YYYY-MM-DD\"",
+        "type": "string"
+      },
+      "DepotBookedOnlyStats": {
+        "description": "„Buchungen ohne Bestand“: a security the bookings name and the snapshot does not hold.",
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/DepotBookingRow"
+            },
+            "type": "array"
+          },
+          "cashPaidCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "dividendsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "isin": {
+            "type": "string"
+          },
+          "name": {
+            "description": "From the newest row that names it; `null` when none does.",
+            "type": ["string", "null"]
+          },
+          "orderedQtyMicro": {
+            "$ref": "#/components/schemas/QtyMicro"
+          },
+          "reconciliation": {
+            "const": "bookedOnly",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "reconciliation",
+          "orderedQtyMicro",
+          "cashPaidCents",
+          "dividendsCents",
+          "bookings"
+        ],
+        "type": "object"
+      },
+      "DepotBookingKind": {
+        "description": "The kind of a depot row. `purchase` and `sale` are orders and fraction orders; `settlement` is a „WP-Abrechnung“ credit or debit; `other` is a text of no known kind, kept as the bank wrote it.",
+        "enum": [
+          "purchase",
+          "sale",
+          "settlement",
+          "dividend",
+          "deposit",
+          "payout",
+          "taxRefund",
+          "other"
+        ],
+        "type": "string"
+      },
+      "DepotBookingRow": {
+        "description": "One depot row as the view shows it.",
+        "properties": {
+          "amountCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "date": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DepotBookingKind"
+          },
+          "qtyMicro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QtyMicro"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The quantity the row names; `null` for a row without one."
+          },
+          "txId": {
+            "type": "string"
+          }
+        },
+        "required": ["txId", "date", "kind", "qtyMicro", "amountCents"],
+        "type": "object"
+      },
+      "DepotCashFlowYear": {
+        "description": "The depot's cash flows of one calendar year, by kind. Signed cents.",
+        "properties": {
+          "depositsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "dividendsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "otherCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "„Sonstige“: rows of no known kind."
+          },
+          "payoutsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "purchasesCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "salesCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "settlementsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "taxRefundsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "totalCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "The sum of all the above."
+          },
+          "year": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "year",
+          "depositsCents",
+          "payoutsCents",
+          "purchasesCents",
+          "salesCents",
+          "settlementsCents",
+          "dividendsCents",
+          "taxRefundsCents",
+          "otherCents",
+          "totalCents"
+        ],
+        "type": "object"
+      },
+      "DepotPositionStats": {
+        "description": "One row of the Depot view. Every figure is computed on the server (ADR-0001).",
+        "properties": {
+          "avgPriceE4": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceE4"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kaufwert ÷ Anzahl; `null` for a quantity of zero."
+          },
+          "bookings": {
+            "description": "This ISIN's depot rows, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/DepotBookingRow"
+            },
+            "type": "array"
+          },
+          "cashPaidCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "Cash paid according to the bookings: the purchase rows' amounts, as a positive sum."
+          },
+          "costCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "costDiffCents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kaufwert less cash paid. Only for `matches` with no sale; `null` otherwise, because after a sale the bank's Kaufwert is an average-cost share."
+          },
+          "dividendsByYear": {
+            "items": {
+              "$ref": "#/components/schemas/DepotYearCents"
+            },
+            "type": "array"
+          },
+          "dividendsCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "Dividends received, net as booked."
+          },
+          "gainCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "gainPct": {
+            "description": "Erfolg in percent of Kaufwert, two decimals; `null` for a Kaufwert of zero.",
+            "type": ["number", "null"]
+          },
+          "gainWithDividendsCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "Erfolg plus dividends."
+          },
+          "isin": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orderedQtyMicro": {
+            "$ref": "#/components/schemas/QtyMicro",
+            "description": "Purchases less sales, from order and fraction-order rows only."
+          },
+          "priceDate": {
+            "type": "string"
+          },
+          "priceE4": {
+            "$ref": "#/components/schemas/PriceE4",
+            "description": "The effective price: the entered one if it is not older than the snapshot's."
+          },
+          "priceSource": {
+            "$ref": "#/components/schemas/DepotPriceSource"
+          },
+          "qtyMicro": {
+            "$ref": "#/components/schemas/QtyMicro"
+          },
+          "reconciliation": {
+            "$ref": "#/components/schemas/DepotReconciliation",
+            "description": "How far the bookings explain the snapshot's Anzahl."
+          },
+          "snapshotPriceDate": {
+            "type": "string"
+          },
+          "snapshotPriceE4": {
+            "$ref": "#/components/schemas/PriceE4",
+            "description": "The snapshot's Kurs and Kursdatum, which a `DELETE` of the entry returns to."
+          },
+          "valueCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "wkn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "wkn",
+          "kind",
+          "qtyMicro",
+          "costCents",
+          "avgPriceE4",
+          "priceE4",
+          "priceDate",
+          "priceSource",
+          "snapshotPriceE4",
+          "snapshotPriceDate",
+          "valueCents",
+          "gainCents",
+          "gainPct",
+          "reconciliation",
+          "orderedQtyMicro",
+          "cashPaidCents",
+          "costDiffCents",
+          "dividendsCents",
+          "dividendsByYear",
+          "gainWithDividendsCents",
+          "bookings"
+        ],
+        "type": "object"
+      },
+      "DepotPositionsUploadResponse": {
+        "description": "`PUT /api/depot/positions`.",
+        "properties": {
+          "asOf": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "previousAsOf": {
+            "description": "The replaced snapshot's `asOf`; `null` when there was none.",
+            "type": ["string", "null"]
+          },
+          "removedPrices": {
+            "description": "How many entered prices the upload removed: dated on or before the new Kursdatum of their ISIN.",
+            "type": "number"
+          }
+        },
+        "required": ["count", "asOf", "previousAsOf", "removedPrices"],
+        "type": "object"
+      },
+      "DepotPriceRequest": {
+        "description": "`PUT /api/depot/prices/:isin` body: the price as typed, and its day.",
+        "properties": {
+          "date": {
+            "description": "yyyy-mm-dd, not after today.",
+            "type": "string"
+          },
+          "price": {
+            "description": "German decimal, at most 4 decimals: „12,3456“.",
+            "type": "string"
+          }
+        },
+        "required": ["price", "date"],
+        "type": "object"
+      },
+      "DepotPriceResponse": {
+        "description": "`PUT /api/depot/prices/:isin` answer: the stored entry.",
+        "properties": {
+          "date": {
+            "description": "The day the price is for, yyyy-mm-dd.",
+            "type": "string"
+          },
+          "isin": {
+            "type": "string"
+          },
+          "priceE4": {
+            "$ref": "#/components/schemas/PriceE4"
+          }
+        },
+        "required": ["date", "isin", "priceE4"],
+        "type": "object"
+      },
+      "DepotPriceSource": {
+        "description": "Where a position's effective price comes from.",
+        "enum": ["snapshot", "manual"],
+        "type": "string"
+      },
+      "DepotReconciliation": {
+        "description": "- `matches`: held, at least one order row, ordered quantity equals Anzahl.\n- `differs`: held, at least one order row, ordered quantity differs.\n- `noOrders`: held, no order row (maybe dividend or settlement rows).\n- `bookedOnly`: not held, at least one depot row names the ISIN.",
+        "enum": ["matches", "differs", "noOrders", "bookedOnly"],
+        "type": "string"
+      },
+      "DepotStats": {
+        "description": "`GET /api/stats/depot`. With no snapshot uploaded: `asOf` null, no positions.",
+        "properties": {
+          "asOf": {
+            "type": ["string", "null"]
+          },
+          "bookedOnly": {
+            "description": "Securities with depot rows and no position, sorted by name.",
+            "items": {
+              "$ref": "#/components/schemas/DepotBookedOnlyStats"
+            },
+            "type": "array"
+          },
+          "bookingCount": {
+            "description": "How many depot rows the ledger holds.",
+            "type": "number"
+          },
+          "cashBalanceCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "„Saldo laut Buchungen“: the sum of all depot rows. Computed from the imported bookings, not the bank's balance."
+          },
+          "cashFlows": {
+            "description": "Per calendar year, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/DepotCashFlowYear"
+            },
+            "type": "array"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/DepotPositionStats"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/DepotTotals"
+          },
+          "unassigned": {
+            "description": "Security rows whose `_remit` does not parse, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/DepotUnassignedRow"
+            },
+            "type": "array"
+          },
+          "watchAsOf": {
+            "description": "The watchlist's newest Kursdatum; `null` with no watchlist uploaded.",
+            "type": ["string", "null"]
+          },
+          "watched": {
+            "description": "„Beobachtet“, sorted by name.",
+            "items": {
+              "$ref": "#/components/schemas/DepotWatchedStats"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "asOf",
+          "positions",
+          "totals",
+          "bookedOnly",
+          "unassigned",
+          "cashFlows",
+          "cashBalanceCents",
+          "bookingCount",
+          "watchAsOf",
+          "watched"
+        ],
+        "type": "object"
+      },
+      "DepotTotals": {
+        "properties": {
+          "cashPaidCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "Cash paid for all purchase rows, held or not, as a positive sum."
+          },
+          "costCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "dividendsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "gainCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "gainPct": {
+            "type": ["number", "null"]
+          },
+          "oldestPriceDate": {
+            "description": "The oldest price date among the positions; `null` with no position.",
+            "type": ["string", "null"]
+          },
+          "valueCents": {
+            "$ref": "#/components/schemas/Cents"
+          }
+        },
+        "required": [
+          "costCents",
+          "valueCents",
+          "gainCents",
+          "gainPct",
+          "oldestPriceDate",
+          "cashPaidCents",
+          "dividendsCents"
+        ],
+        "type": "object"
+      },
+      "DepotTradeSide": {
+        "enum": ["buy", "sell"],
+        "type": "string"
+      },
+      "DepotUnassignedRow": {
+        "description": "A row the view cannot assign to a security: its `_remit` does not parse.",
+        "properties": {
+          "amountCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "date": {
+            "type": "string"
+          },
+          "desc": {
+            "description": "The row's `desc`, so the owner can find it in the Haushaltsbuch.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DepotBookingKind"
+          },
+          "qtyMicro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QtyMicro"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The quantity the row names; `null` for a row without one."
+          },
+          "txId": {
+            "type": "string"
+          }
+        },
+        "required": ["amountCents", "date", "desc", "kind", "qtyMicro", "txId"],
+        "type": "object"
+      },
+      "DepotWatchedStats": {
+        "description": "One row of „Beobachtet“. Every figure is computed on the server (ADR-0001).",
+        "properties": {
+          "changePct": {
+            "description": "Change of the effective price against Einstandskurs, percent, two decimals; `null` without one.",
+            "type": ["number", "null"]
+          },
+          "held": {
+            "description": "Also a position of the snapshot; its figures are then in `positions`.",
+            "type": "boolean"
+          },
+          "isin": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "listPriceDate": {
+            "type": "string"
+          },
+          "listPriceE4": {
+            "$ref": "#/components/schemas/PriceE4",
+            "description": "The watchlist's own Akt. Kurs and Kursdatum."
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceDate": {
+            "type": "string"
+          },
+          "priceE4": {
+            "$ref": "#/components/schemas/PriceE4",
+            "description": "The effective price: for a held security the position's, else the entered one if not older than the watchlist's."
+          },
+          "priceSource": {
+            "$ref": "#/components/schemas/DepotPriceSource"
+          },
+          "refPriceE4": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceE4"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "kind",
+          "held",
+          "refPriceE4",
+          "priceE4",
+          "priceDate",
+          "priceSource",
+          "listPriceE4",
+          "listPriceDate",
+          "changePct"
+        ],
+        "type": "object"
+      },
+      "DepotWatchlistUploadResponse": {
+        "description": "`PUT /api/depot/watchlist`.",
+        "properties": {
+          "asOf": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "previousAsOf": {
+            "type": ["string", "null"]
+          },
+          "removedPrices": {
+            "description": "Entered prices of watched, not held securities that the upload superseded.",
+            "type": "number"
+          },
+          "skipped": {
+            "description": "Rows whose ISIN/Kuerzel is not an ISIN, e.g. an index: not stored.",
+            "type": "number"
+          }
+        },
+        "required": ["count", "skipped", "asOf", "previousAsOf", "removedPrices"],
+        "type": "object"
+      },
+      "DepotWhatIf": {
+        "description": "`GET /api/stats/depot/what-if`: one hypothetical trade of a held position. Computed on the server, stored nowhere, before tax.",
+        "properties": {
+          "avgPriceAfterE4": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceE4"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kaufwert ÷ quantity after the trade; for a buy also the break-even price. `null` when nothing is left."
+          },
+          "cashCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "Sell: proceeds, Kurswert less fee (negative if the fee is larger). Buy: payment, Kurswert plus fee."
+          },
+          "costAfterCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "feeCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "isin": {
+            "type": "string"
+          },
+          "priceE4": {
+            "$ref": "#/components/schemas/PriceE4"
+          },
+          "qtyAfterMicro": {
+            "$ref": "#/components/schemas/QtyMicro"
+          },
+          "qtyMicro": {
+            "$ref": "#/components/schemas/QtyMicro"
+          },
+          "resultCents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sell: proceeds less sold Kaufwert, before tax. Buy: `null`."
+          },
+          "side": {
+            "$ref": "#/components/schemas/DepotTradeSide"
+          },
+          "soldCostCents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sell: the sold share of Kaufwert at average cost. Buy: `null`."
+          },
+          "tradeValueCents": {
+            "$ref": "#/components/schemas/Cents",
+            "description": "Kurswert: quantity × price."
+          }
+        },
+        "required": [
+          "isin",
+          "side",
+          "qtyMicro",
+          "priceE4",
+          "feeCents",
+          "tradeValueCents",
+          "cashCents",
+          "soldCostCents",
+          "resultCents",
+          "qtyAfterMicro",
+          "costAfterCents",
+          "avgPriceAfterE4"
+        ],
+        "type": "object"
+      },
+      "DepotYearCents": {
+        "properties": {
+          "cents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "year": {
+            "type": "string"
+          }
+        },
+        "required": ["year", "cents"],
+        "type": "object"
+      },
+      "ExpectedOccurrence": {
+        "properties": {
+          "amountCents": {
+            "description": "Signed integer cents (ADR-0016).",
+            "type": "number"
+          },
+          "cat": {
+            "type": "string"
+          },
+          "expectedDate": {
+            "$ref": "#/components/schemas/DateString"
+          },
+          "label": {
+            "type": "string"
+          },
+          "logicalMonth": {
+            "$ref": "#/components/schemas/MonthKey"
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "required": ["ruleId", "label", "cat", "amountCents", "expectedDate", "logicalMonth"],
+        "type": "object"
+      },
+      "ImportCommitRequest": {
+        "description": "Body of `POST /api/import/commit` — the rows of one import preview. Each row is validated like a `POST /api/tx/:month` body. The server computes every row's sidecar itself (keyword category, recurring-rule binding, logical month); `picks` carries only the categories the owner changed in the preview, by `txId`, and those are stored as `catSource: \"manual\"`.",
+        "properties": {
+          "picks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "remove": {
+            "description": "Stored rows to delete with their sidecar entries: the rows the bank cancelled later that the owner left ticked in the preview (`ParseMeta.cancelledStored`, ADR-0021 decision 7). `transactions` may be empty when this is not.",
+            "items": {
+              "properties": {
+                "month": {
+                  "$ref": "#/components/schemas/MonthKey"
+                },
+                "txId": {
+                  "type": "string"
+                }
+              },
+              "required": ["month", "txId"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["transactions"],
+        "type": "object"
+      },
+      "ImportCommitResponse": {
+        "description": "`200` body of `POST /api/import/commit`. `skipped` counts rows already on disk (dedup by `txId`). A month that could not be written is listed in `failures` with readable copy; the other months are written regardless, and committing the same rows again only adds what is still missing.",
+        "properties": {
+          "added": {
+            "type": "number"
+          },
+          "failures": {
+            "items": {
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "month": {
+                  "$ref": "#/components/schemas/MonthKey"
+                }
+              },
+              "required": ["month", "error"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "description": "Rows of `remove` that were stored and are now deleted.",
+            "type": "number"
+          },
+          "skipped": {
+            "type": "number"
+          }
+        },
+        "required": ["added", "skipped", "removed", "failures"],
+        "type": "object"
+      },
+      "JahresMonthRow": {
+        "description": "All `*Cents` fields are signed integer cents (ADR-0016).",
+        "properties": {
+          "expenseCents": {
+            "type": "number"
+          },
+          "incomeCents": {
+            "type": "number"
+          },
+          "kumuliertCents": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "month": {
+            "$ref": "#/components/schemas/MonthKey"
+          },
+          "saldoCents": {
+            "type": "number"
+          },
+          "txCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "label",
+          "incomeCents",
+          "expenseCents",
+          "saldoCents",
+          "txCount",
+          "kumuliertCents"
+        ],
+        "type": "object"
+      },
+      "JahresansichtStats": {
+        "properties": {
+          "catYear": {
+            "items": {
+              "properties": {
+                "budgetCents": {
+                  "type": "number"
+                },
+                "catId": {
+                  "type": "string"
+                },
+                "over": {
+                  "type": "boolean"
+                },
+                "pct": {
+                  "description": "Percent, not money.",
+                  "type": "number"
+                },
+                "spentCents": {
+                  "type": "number"
+                }
+              },
+              "required": ["catId", "spentCents", "budgetCents", "pct", "over"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "monthly": {
+            "description": "All twelve calendar months of `year`, in calendar order, **including months without transactions**. The chart consumes this: its x-axis domain and its cumulative series both need the unbroken run, and `kumuliertCents` is only meaningful as a running total over every month.",
+            "items": {
+              "$ref": "#/components/schemas/JahresMonthRow"
+            },
+            "type": "array"
+          },
+          "monthlyNonEmpty": {
+            "description": "The months that actually hold transactions (`txCount > 0`), in the same order and with the same row objects as  {@link  monthly } . The month table renders this list verbatim and shows its empty state when it is empty.\n\nDeciding which months count is an aggregation decision and belongs to the server (ADR-0001). It is a **second list** rather than a narrowing of `monthly` because the two consumers genuinely want different sets — the chart needs all twelve months, the table needs only the populated ones.",
+            "items": {
+              "$ref": "#/components/schemas/JahresMonthRow"
+            },
+            "type": "array"
+          },
+          "year": {
+            "type": "number"
+          },
+          "years": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["years", "year", "monthly", "monthlyNonEmpty", "catYear"],
+        "type": "object"
+      },
+      "KategorieStats": {
+        "description": "All `*Cents` fields are signed integer cents (ADR-0016).",
+        "properties": {
+          "allTimeAmountCents": {
+            "type": "number"
+          },
+          "allTimeCount": {
+            "type": "number"
+          },
+          "avgPerMonthCents": {
+            "type": "number"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionGroup"
+            },
+            "type": "array"
+          },
+          "month": {
+            "$ref": "#/components/schemas/MonthKey"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthKey"
+            },
+            "type": "array"
+          },
+          "monthsWithTx": {
+            "type": "number"
+          },
+          "totalAmountCents": {
+            "type": "number"
+          },
+          "totalCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "months",
+          "month",
+          "totalAmountCents",
+          "totalCount",
+          "allTimeAmountCents",
+          "allTimeCount",
+          "monthsWithTx",
+          "avgPerMonthCents",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "LogicalMonthPolicy": {
+        "enum": ["calendar", "scheduledMonth", "nearestMonth"],
+        "type": "string"
+      },
+      "MonthKey": {
+        "description": "Month key \"YYYY-MM\"",
+        "type": "string"
+      },
+      "ParseMeta": {
+        "properties": {
+          "bank": {
+            "type": "string"
+          },
+          "cancelledStored": {
+            "description": "Stored rows that this export lists as „storniert“ (ADR-0021 decision 7): each was imported earlier as booked, and the bank cancelled it since. The preview lists them ticked; the commit deletes the ticked ones. Absent when none is stored.",
+            "items": {
+              "$ref": "#/components/schemas/CancelledStoredTx"
+            },
+            "type": "array"
+          },
+          "closeBal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fileCount": {
+            "type": "number"
+          },
+          "iban": {
+            "type": "string"
+          },
+          "openBal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skippedNoDateCount": {
+            "description": "Entries dropped because they carried no usable booking or value date (ORGME-CAMT-NODATE). Such a row has no month to belong to: every grouping in the app derives one from `date`, so an empty one lands under `\"\"` and the row becomes invisible rather than wrong-but-findable.\n\nReported so the drop is **stated rather than silent** — the import preview shows it, since the bank did send those entries. Absent or `0` means none were dropped. When several files are imported at once the client sums this across them.",
+            "type": "number"
+          },
+          "skippedPendingCount": {
+            "description": "Entries dropped because the bank had not booked them yet (`<Sts>PDNG`, ORGME-CAMT-PENDING). The booked entry comes with a later statement, often under another reference, so importing the pending one counted the payment twice. Absent or `0` means none were dropped; summed across files like `skippedNoDateCount`.",
+            "type": "number"
+          }
+        },
+        "required": ["iban", "bank", "openBal", "closeBal"],
+        "type": "object"
+      },
+      "PriceE4": {
+        "description": "Integer price in 1/10 000 EUR.",
+        "type": "number"
+      },
+      "QtyMicro": {
+        "description": "Integer quantity in 1/1 000 000 of a share.",
+        "type": "number"
+      },
+      "RecurringFreq": {
+        "enum": ["weekly", "monthly", "quarterly", "yearly"],
+        "type": "string"
+      },
+      "RecurringItem": {
+        "properties": {
+          "avgCents": {
+            "description": "Mean booking, signed integer cents (ADR-0016).",
+            "type": "number"
+          },
+          "confidence": {
+            "enum": ["high", "low"],
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "freq": {
+            "$ref": "#/components/schemas/RecurringFreq"
+          },
+          "key": {
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/DateString"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "periodCents": {
+            "description": "Amount per period of `freq`: the series total divided by the periods from the first to the last booking. Differs from `avgCents` when a period holds more than one booking (rent paid in two parts). Signed integer cents (ADR-0016).",
+            "type": "number"
+          },
+          "reminder": {
+            "$ref": "#/components/schemas/DateString"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/TxRow"
+            },
+            "type": "array"
+          },
+          "yearlyCents": {
+            "description": "Annualised total, `periodCents` × periods per year, signed integer cents (ADR-0016).",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "desc",
+          "count",
+          "avgCents",
+          "freq",
+          "periodCents",
+          "yearlyCents",
+          "next",
+          "overdue",
+          "confidence",
+          "transactions"
+        ],
+        "type": "object"
+      },
+      "RecurringRule": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "deduplicateStats": {
+            "type": "boolean"
+          },
+          "defaultCat": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": ["income", "expense"],
+            "type": "string"
+          },
+          "endMonth": {
+            "$ref": "#/components/schemas/MonthKey"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "logicalMonthPolicy": {
+            "$ref": "#/components/schemas/LogicalMonthPolicy"
+          },
+          "match": {
+            "properties": {
+              "amountIsPeriodSum": {
+                "description": "`expectedAmountCents` is the sum of all bookings in one period, paid in parts (rent paid as 600 € and 400 €, ORGME-RENT-PARTS). Each booking up to that sum plus `amountTolerancePct` matches. Absent means `false`: one booking of `expectedAmountCents` per period.",
+                "type": "boolean"
+              },
+              "amountTolerancePct": {
+                "description": "Percent, not money.",
+                "type": "number"
+              },
+              "counterpartyIban": {
+                "type": "string"
+              },
+              "counterpartyName": {
+                "type": "string"
+              },
+              "dateTolerance": {
+                "type": "number"
+              },
+              "descKey": {
+                "type": "string"
+              },
+              "expectedAmountCents": {
+                "description": "Signed integer cents (ADR-0016).",
+                "type": "number"
+              }
+            },
+            "required": ["expectedAmountCents", "amountTolerancePct", "dateTolerance"],
+            "type": "object"
+          },
+          "projectFuture": {
+            "type": "boolean"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/RecurringSchedule"
+          },
+          "startMonth": {
+            "$ref": "#/components/schemas/MonthKey"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "direction",
+          "defaultCat",
+          "match",
+          "schedule",
+          "active",
+          "startMonth",
+          "logicalMonthPolicy",
+          "deduplicateStats",
+          "projectFuture"
+        ],
+        "type": "object"
+      },
+      "RecurringSchedule": {
+        "anyOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "weekly",
+                "type": "string"
+              },
+              "weekday": {
+                "type": "number"
+              }
+            },
+            "required": ["kind", "weekday"],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "dayOfMonth": {
+                "type": "number"
+              },
+              "kind": {
+                "const": "monthly",
+                "type": "string"
+              }
+            },
+            "required": ["kind", "dayOfMonth"],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "dayOfMonth": {
+                "type": "number"
+              },
+              "kind": {
+                "const": "quarterly",
+                "type": "string"
+              },
+              "monthOffset": {
+                "enum": [0, 1, 2],
+                "type": "number"
+              }
+            },
+            "required": ["kind", "monthOffset", "dayOfMonth"],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "dayOfMonth": {
+                "type": "number"
+              },
+              "kind": {
+                "const": "yearly",
+                "type": "string"
+              },
+              "month": {
+                "type": "number"
+              }
+            },
+            "required": ["kind", "month", "dayOfMonth"],
+            "type": "object"
+          }
+        ]
+      },
+      "RecurringStats": {
+        "properties": {
+          "income": {
+            "description": "Recurring credits (salary and the like), both confidences, largest first. Not part of `totalYearlyCents` / `totalMonthlyCents`, which are the cost of the recurring expenses (ORGME-SALARY-RULES).",
+            "items": {
+              "$ref": "#/components/schemas/RecurringItem"
+            },
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringItem"
+            },
+            "type": "array"
+          },
+          "totalMonthlyCents": {
+            "description": "Signed integer cents (ADR-0016).",
+            "type": "number"
+          },
+          "totalYearlyCents": {
+            "description": "Signed integer cents (ADR-0016).",
+            "type": "number"
+          },
+          "unconfirmed": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["items", "unconfirmed", "income", "totalYearlyCents", "totalMonthlyCents"],
+        "type": "object"
+      },
+      "SessionState": {
+        "description": "The answer of `GET` and `POST /api/session` (ADR-0004 decision 12).",
+        "properties": {
+          "signedIn": {
+            "type": "boolean"
+          }
+        },
+        "required": ["signedIn"],
+        "type": "object"
+      },
+      "Transaction": {
+        "description": "Canonical bank-side row. Immutable after import: never mutated to record user intent. User annotations live in `TxMeta` keyed by `txId`. See ADR-0013.",
+        "properties": {
+          "_addl": {
+            "type": "string"
+          },
+          "_bankRef": {
+            "type": "string"
+          },
+          "_ccy": {
+            "type": "string"
+          },
+          "_cdtrBic": {
+            "type": "string"
+          },
+          "_cdtrIban": {
+            "type": "string"
+          },
+          "_cdtrNm": {
+            "type": "string"
+          },
+          "_dbtrBic": {
+            "type": "string"
+          },
+          "_dbtrIban": {
+            "type": "string"
+          },
+          "_dbtrNm": {
+            "type": "string"
+          },
+          "_e2eId": {
+            "type": "string"
+          },
+          "_mndtId": {
+            "type": "string"
+          },
+          "_payMethod": {
+            "type": "string"
+          },
+          "_purp": {
+            "type": "string"
+          },
+          "_remit": {
+            "type": "string"
+          },
+          "_remitStrd": {
+            "type": "string"
+          },
+          "_sts": {
+            "type": "string"
+          },
+          "_txCd": {
+            "type": "string"
+          },
+          "_ultCdtr": {
+            "type": "string"
+          },
+          "_valDate": {
+            "type": "string"
+          },
+          "amountCents": {
+            "description": "Signed integer cents (ADR-0016). Negative = expense. Never a float euro.",
+            "type": "number"
+          },
+          "date": {
+            "$ref": "#/components/schemas/DateString"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "txId": {
+            "type": "string"
+          }
+        },
+        "required": ["txId", "date", "desc", "amountCents"],
+        "type": "object"
+      },
+      "TransactionGroup": {
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/DateString"
+          },
+          "dayLabel": {
+            "type": "string"
+          },
+          "daySumCents": {
+            "description": "Signed integer cents (ADR-0016).",
+            "type": "number"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/TxRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["date", "dayLabel", "daySumCents", "transactions"],
+        "type": "object"
+      },
+      "TransactionsStats": {
+        "properties": {
+          "deduplicatedCount": {
+            "type": "number"
+          },
+          "expected": {
+            "items": {
+              "$ref": "#/components/schemas/ExpectedOccurrence"
+            },
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionGroup"
+            },
+            "type": "array"
+          },
+          "month": {
+            "$ref": "#/components/schemas/MonthKey"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthKey"
+            },
+            "type": "array"
+          },
+          "neutralInCents": {
+            "description": "Listed rows of neutral categories: in (≥ 0) and out (≤ 0), cents.",
+            "type": "number"
+          },
+          "neutralOutCents": {
+            "type": "number"
+          },
+          "totalCount": {
+            "type": "number"
+          },
+          "totalSumCents": {
+            "description": "Signed integer cents (ADR-0016) of the listed rows, neutral rows left out (ADR-0019); so are the groups' `daySumCents`.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "months",
+          "month",
+          "totalCount",
+          "totalSumCents",
+          "neutralInCents",
+          "neutralOutCents",
+          "groups",
+          "expected",
+          "deduplicatedCount"
+        ],
+        "type": "object"
+      },
+      "TxMeta": {
+        "properties": {
+          "catOverride": {
+            "description": "User-assigned (or import-time auto-categorised) category id.",
+            "type": "string"
+          },
+          "catSource": {
+            "$ref": "#/components/schemas/CatSource",
+            "description": "Who set `catOverride`; see `CatSource`. A category without one is treated as not automatic, so nothing recomputes it. Rows written before the field existed are labelled once at startup (`server/ledger/catSource.ts`)."
+          },
+          "hiddenFromStats": {
+            "description": "Phase 2: hide this row from stats totals (e.g. dedup by recurring rule).",
+            "type": "boolean"
+          },
+          "hiddenReason": {
+            "enum": ["deduplicated", "manual"],
+            "type": "string"
+          },
+          "logicalMonth": {
+            "$ref": "#/components/schemas/MonthKey",
+            "description": "Phase 2: accounting-month override. Stats group by this when set."
+          },
+          "notes": {
+            "type": "string"
+          },
+          "seriesId": {
+            "description": "Phase 2: id of a `RecurringRule` this tx is bound to.",
+            "type": "string"
+          },
+          "txId": {
+            "type": "string"
+          }
+        },
+        "required": ["txId"],
+        "type": "object"
+      },
+      "TxRow": {
+        "description": "Wire-format row returned by stats endpoints — `Transaction` joined with its `TxMeta`. Server merges; client renders directly. `cat` is the effective category resolved from `TxMeta.catOverride` (falls back to \"other\").",
+        "properties": {
+          "_addl": {
+            "type": "string"
+          },
+          "_bankRef": {
+            "type": "string"
+          },
+          "_ccy": {
+            "type": "string"
+          },
+          "_cdtrBic": {
+            "type": "string"
+          },
+          "_cdtrIban": {
+            "type": "string"
+          },
+          "_cdtrNm": {
+            "type": "string"
+          },
+          "_dbtrBic": {
+            "type": "string"
+          },
+          "_dbtrIban": {
+            "type": "string"
+          },
+          "_dbtrNm": {
+            "type": "string"
+          },
+          "_e2eId": {
+            "type": "string"
+          },
+          "_mndtId": {
+            "type": "string"
+          },
+          "_payMethod": {
+            "type": "string"
+          },
+          "_purp": {
+            "type": "string"
+          },
+          "_remit": {
+            "type": "string"
+          },
+          "_remitStrd": {
+            "type": "string"
+          },
+          "_sts": {
+            "type": "string"
+          },
+          "_txCd": {
+            "type": "string"
+          },
+          "_ultCdtr": {
+            "type": "string"
+          },
+          "_valDate": {
+            "type": "string"
+          },
+          "amountCents": {
+            "description": "Signed integer cents (ADR-0016). Negative = expense. Never a float euro.",
+            "type": "number"
+          },
+          "cat": {
+            "type": "string"
+          },
+          "date": {
+            "$ref": "#/components/schemas/DateString"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "hiddenReason": {
+            "enum": ["deduplicated", "manual"],
+            "type": "string"
+          },
+          "logicalMonth": {
+            "$ref": "#/components/schemas/MonthKey"
+          },
+          "neutral": {
+            "description": "`cat` is a neutral category (ADR-0019): listed, but in no total.",
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "seriesId": {
+            "type": "string"
+          },
+          "txId": {
+            "type": "string"
+          }
+        },
+        "required": ["amountCents", "cat", "date", "desc", "txId"],
+        "type": "object"
+      }
+    }
+  }
+}

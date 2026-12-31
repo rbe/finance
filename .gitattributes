@@ -1,0 +1,2 @@
+# The bank writes this export in Windows-1252, so it is no UTF-8 text in a diff.
+test/fixtures/real-world/card-statement.csv binary

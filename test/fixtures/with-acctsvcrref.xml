@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>MSG-REF-0001</MsgId>
+      <CreDtTm>2026-02-01T09:00:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>STMT-REF</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <CreDtTm>2026-02-01T09:00:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE00100000000000000003</IBAN></Id>
+        <Ownr><Nm>Muster Bank</Nm></Ownr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">2000.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-01-01</Dt></Dt>
+      </Bal>
+      <!--
+        Entry WITH AcctSvcrRef: txId must stay `camt_${AcctSvcrRef}` exactly (the
+        unchanged common path). Also carries both UltmtCdtr and Cdtr so the
+        desc-priority rule (UltmtCdtr wins for an expense) can be asserted.
+      -->
+      <Ntry>
+        <Amt Ccy="EUR">75.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-18</Dt></BookgDt>
+        <ValDt><Dt>2026-01-18</Dt></ValDt>
+        <AcctSvcrRef>2026011800001234</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>E2E-REF-9001</EndToEndId></Refs>
+            <RltdPties>
+              <UltmtCdtr><Nm>Ultimate Merchant</Nm></UltmtCdtr>
+              <Cdtr><Pty><Nm>Intermediary Payment Service</Nm></Pty></Cdtr>
+            </RltdPties>
+            <RmtInf><Ustrd>Bestellung 4711</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>FOLGELASTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetic intraday report (camt.052.001.08) for 4 Nov, downloaded at 14:30:
+  one booked direct debit and two card payments the bank has not booked yet
+  (<Sts>PDNG). The day-end statement (intraday-day-end.camt053.xml) books all
+  three. All names and IBANs are invented.
+-->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.052.001.08">
+  <BkToCstmrAcctRpt>
+    <GrpHdr>
+      <MsgId>MSG-20261104-1430</MsgId>
+      <CreDtTm>2026-11-04T14:30:00+01:00</CreDtTm>
+    </GrpHdr>
+    <Rpt>
+      <Id>RPT-2026-11-04-1430</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <CreDtTm>2026-11-04T14:30:00+01:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE00500000000000000001</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Svcr><FinInstnId><BICFI>MUSTDEFFXXX</BICFI><Nm>Musterbank</Nm></FinInstnId></Svcr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">4198.36</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-03</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>ITBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">4153.36</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><DtTm>2026-11-04T14:30:00+01:00</DtTm></Dt>
+      </Bal>
+      <Ntry>
+        <Amt Ccy="EUR">45.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><DtTm>2026-11-04T07:02:11+01:00</DtTm></BookgDt>
+        <ValDt><Dt>2026-11-04</Dt></ValDt>
+        <AcctSvcrRef>2026110400089012</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>MOBIL-2026-11-3301</EndToEndId>
+              <MndtId>MOBIL-MANDAT-3301</MndtId>
+            </Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Mobilfunk Muster AG</Nm></Pty></Cdtr>
+              <CdtrAcct><Id><IBAN>DE00500000000000009006</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Rechnung 11/2026 Kd.-Nr. 3301</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>FOLGELASTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">31.70</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>PDNG</Cd></Sts>
+        <BookgDt><DtTm>2026-11-04T11:48:52+01:00</DtTm></BookgDt>
+        <ValDt><Dt>2026-11-04</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Tankstelle Muster</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Tankstelle Muster//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">5.50</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>PDNG</Cd></Sts>
+        <BookgDt><DtTm>2026-11-04T13:15:07+01:00</DtTm></BookgDt>
+        <ValDt><Dt>2026-11-04</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><Cdtr><Pty><Nm>Kiosk am Markt</Nm></Pty></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Kiosk am Markt//Musterstadt/DE</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+    </Rpt>
+  </BkToCstmrAcctRpt>
+</Document>

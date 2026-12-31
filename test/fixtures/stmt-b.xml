@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>MSG-B-0001</MsgId>
+      <CreDtTm>2026-03-01T09:00:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>STMT-B</Id>
+      <ElctrncSeqNb>2</ElctrncSeqNb>
+      <CreDtTm>2026-03-01T09:00:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE00100000000000000001</IBAN></Id>
+        <Ownr><Nm>Muster Bank</Nm></Ownr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">950.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-02-01</Dt></Dt>
+      </Bal>
+      <!--
+        Same booking date (2026-01-15) and same amount (50.00 DBIT) as the entry
+        in stmt-a.xml, also WITHOUT AcctSvcrRef, but a genuinely distinct card
+        payment (different merchant). Under the old `camt_${i}_${date}_${absAmt}`
+        scheme both files produced `camt_0_2026-01-15_50` and the client dedup
+        dropped this row (data loss). It must now get a distinct txId.
+      -->
+      <Ntry>
+        <Amt Ccy="EUR">50.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-01-15</Dt></BookgDt>
+        <ValDt><Dt>2026-01-15</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties>
+              <Cdtr><Pty><Nm>Bakery Beta</Nm></Pty></Cdtr>
+            </RltdPties>
+            <RmtInf><Ustrd>Kartenzahlung Bakery Beta</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>GIRO KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>
