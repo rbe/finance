@@ -1,6 +1,6 @@
 {
   "name": "@rbe/finance",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Finanzen of OrgMe: ledger, bank imports, depot, and statistics.",
   "type": "module",
   "license": "UNLICENSED",
@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@rbe/orgme-contract": "github:rbe/orgme-contract#4e6d0d1a9bae53b5e8a210abcf309b44b218d930",
+    "@rbe/orgme-contract": "github:rbe/orgme-contract#v0.17.0",
     "@rbe/orgme-ui": "github:rbe/orgme-ui#v0.1.2",
     "@testing-library/dom": "10.4.1",
     "@testing-library/jest-dom": "8.0.0",

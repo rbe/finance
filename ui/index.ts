@@ -7,18 +7,38 @@ import type {
   SubsystemRoute,
   SubsystemUiPackage,
 } from "@rbe/orgme-contract";
+import { lazy } from "react";
 import { financePage } from "./financePage.tsx";
-import { Abos } from "./views/Abos.tsx";
-import { Dashboard } from "./views/Dashboard.tsx";
-import { Depot } from "./views/Depot.tsx";
-import { DepotDetail } from "./views/DepotDetail.tsx";
-import { Einstellungen } from "./views/Einstellungen.tsx";
-import { Haushaltsbuch } from "./views/Haushaltsbuch.tsx";
-import { Import } from "./views/Import.tsx";
-import { Jahresansicht } from "./views/Jahresansicht.tsx";
-import { KategorieDetail } from "./views/KategorieDetail.tsx";
 import "@rbe/orgme-ui/tokens.css";
 import "./styles.css";
+
+// The bar needs no view, so each view, and with it the chart library, loads
+// when its page opens for the first time.
+const Abos = lazy(async () => ({ default: (await import("./views/Abos.tsx")).Abos }));
+const Dashboard = lazy(async () => ({
+  default: (await import("./views/Dashboard.tsx")).Dashboard,
+}));
+const Depot = lazy(async () => ({
+  default: (await import("./views/Depot.tsx")).Depot,
+}));
+const DepotDetail = lazy(async () => ({
+  default: (await import("./views/DepotDetail.tsx")).DepotDetail,
+}));
+const Einstellungen = lazy(async () => ({
+  default: (await import("./views/Einstellungen.tsx")).Einstellungen,
+}));
+const Haushaltsbuch = lazy(async () => ({
+  default: (await import("./views/Haushaltsbuch.tsx")).Haushaltsbuch,
+}));
+const Import = lazy(async () => ({
+  default: (await import("./views/Import.tsx")).Import,
+}));
+const Jahresansicht = lazy(async () => ({
+  default: (await import("./views/Jahresansicht.tsx")).Jahresansicht,
+}));
+const KategorieDetail = lazy(async () => ({
+  default: (await import("./views/KategorieDetail.tsx")).KategorieDetail,
+}));
 
 /** The pages. The shell matches a path exactly, so a page takes its subject from the query. */
 export const routes: SubsystemRoute[] = [
