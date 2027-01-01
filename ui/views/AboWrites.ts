@@ -29,7 +29,8 @@ function useAboStore<Input>(mutationFn: (input: Input) => Promise<unknown>) {
   const { mutateAsync } = useMutation({
     meta: { errorHandledLocally: true },
     mutationFn,
-    onSuccess: () => reload(qc),
+    // The change is stored with the answer. The form does not wait for the figures.
+    onSuccess: () => void reload(qc),
   });
   return mutateAsync;
 }

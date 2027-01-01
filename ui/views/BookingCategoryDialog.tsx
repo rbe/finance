@@ -25,7 +25,7 @@ function useCategoryStore(row: TxRow) {
     meta: { errorHandledLocally: true },
     mutationFn: (catOverride: string) =>
       api.tx.patchMeta(row.date.slice(0, 7), row.txId, { catOverride }),
-    onSuccess: () => invalidateLedgerData(queryClient),
+    onSuccess: () => void invalidateLedgerData(queryClient),
   });
   return useStoreWrite(mutateAsync);
 }
@@ -35,19 +35,24 @@ interface NewKeyword {
   keyword: string;
 }
 
-/** Teaches the rules a keyword of a category. */
-function useKeywordAdd(onAdded: () => void) {
+/** Teaches the rules a keyword of a category. `false` when the category has it already. */
+function useKeywordAdd(onAdded: (keyword: string) => void) {
   const api = useLedgerApi();
   const queryClient = useQueryClient();
   const add = useStoreWrite(async ({ cat, keyword }: NewKeyword) => {
-    await api.catRules.set(withKeyword(await api.catRules.get(), cat, keyword));
+    const before = await api.catRules.get();
+    const next = withKeyword(before, cat, keyword);
+    if (next === before) return false;
+    await api.catRules.set(next);
+    return true;
   });
   return useMutation({
     meta: { errorHandledLocally: true },
     mutationFn: add,
-    onSuccess: async () => {
-      onAdded();
-      await queryClient.invalidateQueries({ queryKey: ledgerKeys.catRules() });
+    onSuccess: (isNew, { keyword }) => {
+      if (!isNew) return;
+      onAdded(keyword);
+      void queryClient.invalidateQueries({ queryKey: ledgerKeys.catRules() });
     },
   });
 }
@@ -146,8 +151,11 @@ function KeywordForm({ cat, save }: KeywordFormProps) {
   const t = useTexts(TEXTS);
   const problem = useProblem();
   const [keyword, setKeyword] = useState("");
-  const add = useKeywordAdd(() => setKeyword(""));
-  const typed = keyword.trim().toLowerCase();
+  const tidy = (text: string) => text.trim().toLowerCase();
+  // The next keyword that the owner typed in the meantime stays.
+  const add = useKeywordAdd((added) => setKeyword((now) => (tidy(now) === added ? "" : now)));
+  const typed = tidy(keyword);
+  const isKnown = add.data === false && add.variables.keyword === typed;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -173,7 +181,8 @@ function KeywordForm({ cat, save }: KeywordFormProps) {
         </Btn>
       </div>
       <p className="fin-hint" role="status">
-        {add.isSuccess && !keyword ? t.keywordAdded : ""}
+        {isKnown && t.keywordKnown}
+        {add.data && !keyword ? t.keywordAdded : ""}
       </p>
       <Alert messages={add.error ? [`${t.keywordFailed}: ${problem(add.error)}`] : []} />
     </form>

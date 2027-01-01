@@ -9,7 +9,10 @@ export interface RuleFieldsProps {
   onChange: (draft: RecurringRule) => void;
 }
 
-/** The draft with a change in the fields that match a booking. */
+/**
+ * The draft with a change in the fields that match a booking. JSON drops
+ * `undefined`, so an emptied field goes as "" or `false`, and the server removes it.
+ */
 function withMatch(draft: RecurringRule, match: Partial<RecurringRule["match"]>): RecurringRule {
   return { ...draft, match: { ...draft.match, ...match } };
 }
@@ -168,9 +171,7 @@ function CounterpartyIban({ draft, onChange }: RuleFieldsProps) {
           type="text"
           placeholder={t.optional}
           value={draft.match.counterpartyIban ?? ""}
-          onChange={(e) =>
-            onChange(withMatch(draft, { counterpartyIban: e.target.value || undefined }))
-          }
+          onChange={(e) => onChange(withMatch(draft, { counterpartyIban: e.target.value }))}
         />
       )}
     </Field>
@@ -202,7 +203,7 @@ function Switches({ draft, onChange }: RuleFieldsProps) {
       <Switch
         label={t.periodSum}
         checked={draft.match.amountIsPeriodSum === true}
-        onChange={(on) => onChange(withMatch(draft, { amountIsPeriodSum: on || undefined }))}
+        onChange={(on) => onChange(withMatch(draft, { amountIsPeriodSum: on }))}
       />
       <Switch
         label={t.projectFuture}

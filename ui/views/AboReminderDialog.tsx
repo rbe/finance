@@ -1,5 +1,5 @@
 import { leaveWhenStored, useAutosave } from "@rbe/orgme-ui";
-import { useId, useState } from "react";
+import { useId, useState, type SyntheticEvent } from "react";
 import type { RecurringItem } from "../../shared/kernel/types.ts";
 import { CloseButtons, SaveLine } from "../components/SaveLine.tsx";
 import { useTexts } from "../language.ts";
@@ -20,13 +20,23 @@ function useReminderDate(stored: string) {
   const [typed, setTyped] = useState({ date: stored, unfinished: false });
   // A year that is still being typed gives a date of a year such as 0002.
   const invalid = typed.unfinished || (typed.date !== "" && typed.date < "1900");
-  return { typed, setTyped, invalid };
+  /**
+   * Reads the field itself. Chromium sends no change event for a date that is
+   * half typed, or that the keyboard emptied part by part.
+   */
+  function read({ currentTarget: field }: SyntheticEvent<HTMLInputElement>) {
+    const now = { date: field.value, unfinished: field.validity.badInput };
+    setTyped((before) =>
+      before.date === now.date && before.unfinished === now.unfinished ? before : now,
+    );
+  }
+  return { typed, read, invalid };
 }
 
 export function AboReminderDialog({ item, failures, onClose, onStore }: AboReminderDialogProps) {
   const t = useTexts(TEXTS);
   const dateId = useId();
-  const { typed, setTyped, invalid } = useReminderDate(item.reminder ?? "");
+  const { typed, read, invalid } = useReminderDate(item.reminder ?? "");
   const write = useStoreWrite(({ date }: { date: string | null }) => onStore(date));
   const save = useAutosave(invalid ? null : { date: typed.date || null }, write, { typed });
   const close = () => void leaveWhenStored(save, onClose);
@@ -39,9 +49,9 @@ export function AboReminderDialog({ item, failures, onClose, onStore }: AboRemin
           type="date"
           value={typed.date}
           aria-invalid={invalid}
-          onChange={(e) =>
-            setTyped({ date: e.target.value, unfinished: e.target.validity.badInput })
-          }
+          onChange={read}
+          onKeyUp={read}
+          onBlur={read}
         />
       </div>
       <SaveLine

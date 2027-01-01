@@ -272,7 +272,10 @@ function StoredCategoryForm({ initial, writes, onClose, onDeleted }: CategoryFor
     writes.storeCategory(initial.id, (before) => categoryOf(entry, before)),
   );
   const valid = !found.name && !found.budget;
-  const save = useAutosave(valid ? entryOf(draft) : null, write, { typed: draft });
+  const save = useAutosave(valid ? entryOf(draft) : null, write, {
+    typed: draft,
+    holdWhileTyping: true,
+  });
   const close = () => void leaveWhenStored(save, onClose);
   const problem: InvalidField | undefined = found.name
     ? { field: t.name, reason: t.nameMissing }

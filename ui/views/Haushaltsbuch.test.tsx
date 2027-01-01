@@ -212,6 +212,36 @@ it("adds a keyword only with its own button", async () => {
   ]);
 });
 
+it("keeps the keyword that the owner typed while the one before it was added", async () => {
+  let end: ((answer: object) => void) | undefined;
+  serve(ONE_ROW, {
+    "PUT /api/kv/fdv2_cat_rules": () => new Promise((resolve) => (end = resolve)),
+  });
+  renderView(<Haushaltsbuch />);
+  await openDialog();
+  typeKeyword("markt");
+  fireEvent.click(screen.getByRole("button", { name: "Keyword hinzufügen" }));
+  await waitFor(() => expect(end).toBeDefined());
+  typeKeyword("kiosk");
+  end?.({});
+
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Keyword hinzufügen" })).toBeEnabled(),
+  );
+  expect(screen.getByLabelText("Keyword für künftige Buchungen")).toHaveValue("kiosk");
+});
+
+it("says that the category already has the keyword, and sends nothing", async () => {
+  const sent = serve(ONE_ROW);
+  renderView(<Haushaltsbuch />);
+  await openDialog();
+  typeKeyword("rewe");
+  fireEvent.click(screen.getByRole("button", { name: "Keyword hinzufügen" }));
+
+  expect(await screen.findByText("Die Kategorie hat dieses Keyword schon.")).toBeInTheDocument();
+  expect(methods(sent, "PUT")).toEqual([]);
+});
+
 it("keeps the keyword and says why when it was not added", async () => {
   serve(ONE_ROW, {
     "PUT /api/kv/fdv2_cat_rules": () => Response.json({ error: "Platte voll" }, { status: 500 }),

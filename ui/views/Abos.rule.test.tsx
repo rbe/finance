@@ -104,3 +104,31 @@ it("leaves an empty day of the month empty while the owner types", async () => {
   await waitFor(() => expect(writes(sent)).toHaveLength(1));
   expect(writes(sent)[0].body).toMatchObject({ schedule: { dayOfMonth: 6 } });
 });
+
+it("sends an emptied IBAN, so that the server removes it", async () => {
+  const sent = await openRule();
+
+  type("IBAN Gegenseite", "DE8");
+  type("IBAN Gegenseite", "");
+  done();
+
+  await waitFor(() => expect(writes(sent)).toHaveLength(1));
+  expect(writes(sent)[0].body).toMatchObject({ match: { counterpartyIban: "" } });
+});
+
+it("stores no half typed amount while the focus is in the field", async () => {
+  const sent = await openRule();
+
+  screen.getByLabelText("Erwarteter Betrag (€)").focus();
+  type("Erwarteter Betrag (€)", "-5");
+  expect(
+    await screen.findByText("Wird gespeichert, sobald du das Feld verlässt."),
+  ).toBeInTheDocument();
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  expect(writes(sent)).toHaveLength(0);
+
+  type("Erwarteter Betrag (€)", "-55");
+  fireEvent.blur(screen.getByLabelText("Erwarteter Betrag (€)"));
+  await waitFor(() => expect(writes(sent)).toHaveLength(1));
+  expect(writes(sent)[0].body).toMatchObject({ match: { expectedAmountCents: -5500 } });
+});

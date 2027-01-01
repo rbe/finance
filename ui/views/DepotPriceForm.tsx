@@ -53,7 +53,7 @@ function usePriceStore(isin: string) {
   const { mutateAsync } = useMutation({
     meta: { errorHandledLocally: true },
     mutationFn: (entry: DepotPriceRequest) => api.depot.putPrice(isin, entry),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ledgerKeys.depot() }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ledgerKeys.depot() }),
   });
   return useStoreWrite(mutateAsync);
 }
@@ -134,7 +134,11 @@ export function DepotPriceForm({ target: p, saveRef, onDone }: DepotPriceFormPro
   const problem = useProblem();
   const draft = usePriceDraft();
   const value = draft.invalid ? null : draft.typed;
-  const save = useAutosave(value, usePriceStore(p.isin), { typed: draft.typed, ref: saveRef });
+  const save = useAutosave(value, usePriceStore(p.isin), {
+    typed: draft.typed,
+    holdWhileTyping: true,
+    ref: saveRef,
+  });
   const reset = usePriceReset(p.isin, onDone);
   const close = () => void leaveWhenStored(save, onDone);
 

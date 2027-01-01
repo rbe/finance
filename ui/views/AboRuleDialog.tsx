@@ -66,7 +66,11 @@ function useRuleForm(rule: RecurringRule, onStore: AboRuleDialogProps["onStore"]
   const invalid = "invalid" in read ? read.invalid : [];
   const problem = firstInvalid(draft.label, invalid, t);
   const value = "rule" in read && !problem ? read.rule : null;
-  const save = useAutosave(value, useStoreWrite(onStore), { typed: { draft, typed } });
+  // A rule binds bookings, so half an amount or half an IBAN must not reach the server.
+  const save = useAutosave(value, useStoreWrite(onStore), {
+    typed: { draft, typed },
+    holdWhileTyping: true,
+  });
   return { draft, setDraft, typed, setTyped, invalid, problem, save };
 }
 

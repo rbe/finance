@@ -319,3 +319,21 @@ it("says that the categories did not load, and loads them again", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Kategorien erneut laden" }));
   await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
 });
+
+it("removes a reminder that the keyboard emptied without a change event", async () => {
+  const sent = serve();
+  renderView(<Abos />);
+  fireEvent.click(await button("Stream Dienst: Kündigungs-Erinnerung setzen"));
+  const date = screen.getByLabelText<HTMLInputElement>("Erinnerungs-Datum");
+  fireEvent.change(date, { target: { value: "2026-06-30" } });
+  fireEvent.blur(date);
+  await screen.findByText("Gespeichert.");
+
+  // Chromium empties the field part by part and sends only key events.
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(date, "");
+  fireEvent.keyUp(date, { key: "Backspace" });
+  fireEvent.blur(date);
+
+  await waitFor(() => expect(writes(sent)).toHaveLength(2));
+  expect(writes(sent)[1].body).toEqual({ key: "stream dienst", date: null });
+});
