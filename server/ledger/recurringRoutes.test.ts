@@ -45,7 +45,7 @@ const TXS: Transaction[] = [
     txId: "k1",
     date: "2026-08-15",
     desc: "Beitrag Verein",
-    amountCents: -28_000,
+    amountCents: -12_300,
   },
   { txId: "r1", date: "2026-08-04", desc: "REWE Markt", amountCents: -2_350 },
 ];
@@ -118,7 +118,7 @@ describe("recurring routes record who set the category", () => {
       defaultCat: "family",
       match: {
         descKey: "beitrag verein",
-        expectedAmountCents: -28_000,
+        expectedAmountCents: -12_300,
         amountTolerancePct: 5,
         dateTolerance: 5,
       },
@@ -152,7 +152,7 @@ describe("a Dauerauftrag's default category reaches its rows (ORGME-RULE-DEFAULT
     txId,
     date: `${MONTH}-${String(day).padStart(2, "0")}`,
     desc: "Beitrag Verein",
-    amountCents: -28_000,
+    amountCents: -12_300,
   });
 
   const readMeta = () =>
@@ -197,7 +197,7 @@ describe("a Dauerauftrag's default category reaches its rows (ORGME-RULE-DEFAULT
       defaultCat: "family",
       match: {
         descKey: "beitrag verein",
-        expectedAmountCents: -28_000,
+        expectedAmountCents: -12_300,
         amountTolerancePct: 5,
         dateTolerance: 5,
       },

@@ -8,7 +8,7 @@ Finanzen keeps the ledger of your household on your own machine. It reads the ex
 - **Abos:** payments that come again, with a reminder for a cancellation date.
 - **Depot:** your holdings with prices that you enter or import, dividends, and a what-if calculation. It gives no investment advice.
 
-The pages have German and English. Finanzen runs alone, or as a part of [OrgMe](https://github.com/rbe/finanzdesk), whose assistant can then answer questions about your finances.
+The pages have German and English. Finanzen runs alone, or as a part of [OrgMe](https://github.com/rbe/orgme), whose assistant can then answer questions about your finances.
 
 ## Run
 

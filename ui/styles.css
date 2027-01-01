@@ -1,6 +1,6 @@
 /*
  * The styles of the finance pages. The colours are the variables of
- * @rbe/orgme-ui (ADR-0026 of rbe/finanzdesk). The shell gives the plain
+ * @rbe/orgme-ui (ADR-0026 of rbe/orgme). The shell gives the plain
  * elements, the ui- classes, and the margins of the page. Every class here
  * starts with "fin", so that no style reaches another part of the shell.
  */

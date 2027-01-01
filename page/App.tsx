@@ -15,7 +15,7 @@ function ownGroup(language: Language) {
 
 /**
  * Finanzen alone: the bar of the design package with only the own group
- * (ADR-0026 decision 6 of rbe/finanzdesk), for a signed-in browser.
+ * (ADR-0026 decision 6 of rbe/orgme), for a signed-in browser.
  */
 export function App() {
   const [language, choose] = useOwnLanguage();

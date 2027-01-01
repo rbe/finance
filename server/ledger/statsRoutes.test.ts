@@ -73,7 +73,7 @@ const SEED_CATS: Category[] = [
   },
 ];
 
-// Monthly club fee of −280,00 € (−28_000 cents); day 15. Dedup on so a same-month double booking
+// Monthly club fee of −123,00 € (−12_300 cents); day 15. Dedup on so a same-month double booking
 // (weekend-shifted) collapses to one. logicalMonthPolicy "calendar" keeps both
 // in their calendar month 2026-03. projectFuture off → no ExpectedOccurrence.
 const SEED_RULES: RecurringRule[] = [
@@ -83,7 +83,7 @@ const SEED_RULES: RecurringRule[] = [
     direction: "expense",
     defaultCat: "family",
     match: {
-      expectedAmountCents: -28_000,
+      expectedAmountCents: -12_300,
       amountTolerancePct: 5,
       dateTolerance: 5,
     },
@@ -103,13 +103,13 @@ const TX_MARCH: Transaction[] = [
     txId: "tx_a",
     date: "2026-03-12",
     desc: "Beitrag Verein",
-    amountCents: -28_000,
+    amountCents: -12_300,
   },
   {
     txId: "tx_b",
     date: "2026-03-30",
     desc: "Beitrag Verein",
-    amountCents: -28_000,
+    amountCents: -12_300,
   },
   { txId: "tx_c", date: "2026-03-10", desc: "Gehalt", amountCents: 200_000 },
 ];
@@ -190,11 +190,11 @@ describe("stats routes are read-only (ORGME-STATS-WRITE-ON-READ)", () => {
 
     // One dedup loser (Mar 30) collapsed → count 1, not persisted anywhere.
     expect(body.deduplicatedCount).toBe(1);
-    // Effective spend = single −280,00 € (winner) only; income = 2000,00 €.
+    // Effective spend = single −123,00 € (winner) only; income = 2000,00 €.
     // Integer cents in, integer cents out — no float residue in the sums.
     expect(body.incomeCents).toBe(200_000);
-    expect(body.expenseCents).toBe(-28_000);
-    expect(body.balanceCents).toBe(172_000);
+    expect(body.expenseCents).toBe(-12_300);
+    expect(body.balanceCents).toBe(187_700);
     expect(Number.isInteger(body.balanceCents)).toBe(true);
     // projectFuture off → no projections.
     expect(body.expected).toEqual([]);
@@ -235,7 +235,7 @@ describe("stats routes are read-only (ORGME-STATS-WRITE-ON-READ)", () => {
             txId: "tx_d",
             date: "2026-04-15",
             desc: "Beitrag Verein",
-            amountCents: -28_000,
+            amountCents: -12_300,
           },
         ] satisfies Transaction[],
         null,
@@ -256,7 +256,7 @@ describe("stats routes are read-only (ORGME-STATS-WRITE-ON-READ)", () => {
         defaultCat: "family",
         match: {
           descKey: "beitrag verein",
-          expectedAmountCents: -28_000,
+          expectedAmountCents: -12_300,
           amountTolerancePct: 5,
           dateTolerance: 5,
         },
@@ -283,8 +283,8 @@ describe("stats routes are read-only (ORGME-STATS-WRITE-ON-READ)", () => {
     const res = await fetch(`${baseUrl}/api/stats/transactions?month=2026-03`);
     const body = (await res.json()) as TransactionsStats;
 
-    // Effective rows: winner −28_000 + income 200_000 (loser deduped out).
-    expect(body.totalSumCents).toBe(172_000);
+    // Effective rows: winner −12_300 + income 200_000 (loser deduped out).
+    expect(body.totalSumCents).toBe(187_700);
     expect(Number.isInteger(body.totalSumCents)).toBe(true);
 
     // Day sums and row amounts are integers all the way down — the reducer
@@ -311,8 +311,8 @@ describe("stats routes are read-only (ORGME-STATS-WRITE-ON-READ)", () => {
     const body = (await res.json()) as DashboardStats;
 
     const family = body.budgetStatus.find((b) => b.catId === "family");
-    // 280,00 € spent against a 300,00 € budget — both integer cents.
-    expect(family?.spentCents).toBe(28_000);
+    // 123,00 € spent against a 300,00 € budget — both integer cents.
+    expect(family?.spentCents).toBe(12_300);
     expect(family?.budgetCents).toBe(30_000);
     expect(family?.over).toBe(false);
     expect(Number.isInteger(family?.spentCents)).toBe(true);

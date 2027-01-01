@@ -138,7 +138,7 @@ describe("initFinanceKvFromDisk sweep", () => {
 // budgets gone, with one "Seeded default categories." line as the only trace.
 
 describe("unreadable KV files are errors, never missing", () => {
-  const BROKEN = '[{"id":"kita","label":"Kita-Beitrag","budgetCents":38500},]';
+  const BROKEN = '[{"id":"hobby","label":"Hobby","budgetCents":5000},]';
   let tmpDir: string;
   let errorSpy: ReturnType<typeof vi.spyOn>;
   let logSpy: ReturnType<typeof vi.spyOn>;
@@ -166,8 +166,8 @@ describe("unreadable KV files are errors, never missing", () => {
     expect(() => kv.kvSet("fdv2_cats", "[]")).toThrow(/fdv2_cats\.json ist beschädigt/);
     expect(fs.readFileSync(file, "utf8")).toBe(BROKEN);
 
-    fs.writeFileSync(file, '[{"id":"kita"}]'); // repaired by hand
-    expect(kv.kvGet("fdv2_cats")).toBe('[{"id":"kita"}]');
+    fs.writeFileSync(file, '[{"id":"hobby"}]'); // repaired by hand
+    expect(kv.kvGet("fdv2_cats")).toBe('[{"id":"hobby"}]');
   });
 
   it("seedDefaults never seeds over it, and still seeds a document that is missing", async () => {
