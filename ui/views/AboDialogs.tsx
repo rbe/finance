@@ -36,7 +36,7 @@ export function AboDialogs({ dialog, cats, writes, failures, onClose }: AboDialo
       <AboReminderDialog
         {...shared}
         item={dialog.item}
-        onSave={(date) => writes.reminder.mutate({ key: dialog.item.key, date })}
+        onStore={(date) => writes.storeReminder({ key: dialog.item.key, date })}
       />
     );
   }
@@ -45,7 +45,7 @@ export function AboDialogs({ dialog, cats, writes, failures, onClose }: AboDialo
       {...shared}
       rule={dialog.rule}
       cats={cats}
-      onSave={writes.saveRule.mutate}
+      onStore={writes.storeRule}
       onDelete={writes.deleteRule.mutate}
     />
   );

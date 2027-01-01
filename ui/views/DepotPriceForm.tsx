@@ -1,18 +1,21 @@
-import { Btn } from "@rbe/orgme-ui";
+import { Btn, leaveWhenStored, useAutosave, type Autosave } from "@rbe/orgme-ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type RefObject } from "react";
 import { localDateKey } from "../../shared/kernel/dateKey.ts";
 import {
   fmtPriceE4,
+  parseGermanPriceToE4,
   type DepotPositionStats,
   type DepotPriceRequest,
   type DepotPriceSource,
   type DepotWatchedStats,
 } from "../../shared/ledger/depot.ts";
 import { Alert } from "../components/Alert.tsx";
+import { CloseButtons, SaveLine, type InvalidField } from "../components/SaveLine.tsx";
 import { useTexts } from "../language.ts";
 import { useProblem } from "../lib/http.ts";
 import { ledgerKeys, useLedgerApi } from "../lib/ledgerApi.ts";
+import { useStoreWrite } from "../lib/storeWrite.ts";
 import { TEXTS, type BankList } from "./Depot.texts.ts";
 
 /** The security a price is entered for, and the price of the bank that it replaces. */
@@ -43,106 +46,138 @@ export const watchedPriceTarget = (w: DepotWatchedStats): DepotPriceTarget => ({
   bankList: "watchlist",
 });
 
-interface Failure {
-  write: "save" | "reset";
-  error: unknown;
-}
-
-/**
- * Stores the entered price, or removes it when there is no entry. The price goes
- * as typed; the server parses it.
- */
-function usePriceWrite(isin: string, onDone: () => void) {
+/** Stores the entered price. The price goes as typed; the server parses it. */
+function usePriceStore(isin: string) {
   const api = useLedgerApi();
   const qc = useQueryClient();
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const mutation = useMutation({
+  const { mutateAsync } = useMutation({
     meta: { errorHandledLocally: true },
-    mutationFn: async (entry: DepotPriceRequest | null) => {
-      if (entry) await api.depot.putPrice(isin, entry);
-      else await api.depot.deletePrice(isin);
-    },
-    onMutate: () => setFailure(null),
+    mutationFn: (entry: DepotPriceRequest) => api.depot.putPrice(isin, entry),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ledgerKeys.depot() }),
+  });
+  return useStoreWrite(mutateAsync);
+}
+
+/** Removes the entered price, so that the price of the bank counts again. */
+function usePriceReset(isin: string, onDone: () => void) {
+  const api = useLedgerApi();
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { errorHandledLocally: true },
+    mutationFn: () => api.depot.deletePrice(isin),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ledgerKeys.depot() });
       onDone();
     },
-    onError: (error, entry) => setFailure({ write: entry ? "save" : "reset", error }),
   });
-  return { write: mutation.mutate, busy: mutation.isPending, failure };
+}
+
+/** The typed price and date, and the first of them that cannot be stored. */
+function usePriceDraft() {
+  const t = useTexts(TEXTS);
+  const today = localDateKey();
+  const [typed, setTyped] = useState({ price: "", date: today });
+  function problem(): InvalidField | undefined {
+    if (!parseGermanPriceToE4(typed.price)) return { field: t.priceInput, reason: t.priceInvalid };
+    // A year that is still being typed gives a date of a year such as 0002.
+    if (typed.date < "1900" || typed.date > today) {
+      return { field: t.date, reason: t.dateInvalid };
+    }
+  }
+  const change = (patch: Partial<typeof typed>) => setTyped((before) => ({ ...before, ...patch }));
+  return { typed, change, today, invalid: problem() };
+}
+
+type PriceDraft = ReturnType<typeof usePriceDraft>;
+
+function PriceFields({ draft }: { draft: PriceDraft }) {
+  const t = useTexts(TEXTS);
+  const id = useId();
+  return (
+    <div className="fin-toolbar">
+      <div className="fin-field">
+        <label htmlFor={`${id}-price`}>{t.priceInput}</label>
+        <input
+          id={`${id}-price`}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder={t.priceExample}
+          value={draft.typed.price}
+          onChange={(e) => draft.change({ price: e.target.value })}
+          autoFocus
+        />
+      </div>
+      <div className="fin-field">
+        <label htmlFor={`${id}-date`}>{t.date}</label>
+        <input
+          id={`${id}-date`}
+          type="date"
+          max={draft.today}
+          value={draft.typed.date}
+          onChange={(e) => draft.change({ date: e.target.value })}
+        />
+      </div>
+    </div>
+  );
 }
 
 interface DepotPriceFormProps {
   target: DepotPriceTarget;
+  /** Lets the table ask whether the form may go. */
+  saveRef: RefObject<Autosave | null>;
   onDone: () => void;
 }
 
-export function DepotPriceForm({ target: p, onDone }: DepotPriceFormProps) {
+export function DepotPriceForm({ target: p, saveRef, onDone }: DepotPriceFormProps) {
   const t = useTexts(TEXTS);
   const problem = useProblem();
-  const id = useId();
-  const today = localDateKey();
-  const [price, setPrice] = useState("");
-  const [date, setDate] = useState(today);
-  const { write, busy, failure } = usePriceWrite(p.isin, onDone);
+  const draft = usePriceDraft();
+  const value = draft.invalid ? null : draft.typed;
+  const save = useAutosave(value, usePriceStore(p.isin), { typed: draft.typed, ref: saveRef });
+  const reset = usePriceReset(p.isin, onDone);
+  const close = () => void leaveWhenStored(save, onDone);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    write({ price, date });
+    close();
   };
-  const failed = failure?.write === "reset" ? t.notRemoved : t.notSaved;
+  /** A price that still waits must not come back after the removal. */
+  async function takeBankPrice() {
+    if (!(await save.flush())) save.discard();
+    reset.mutate();
+  }
 
   return (
-    <form className="fin-form fin-depot-form" aria-label={t.enterPrice(p.name)} onSubmit={submit}>
-      <div className="fin-toolbar">
-        <div className="fin-field">
-          <label htmlFor={`${id}-price`}>{t.priceInput}</label>
-          <input
-            id={`${id}-price`}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={t.priceExample}
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            required
-            autoFocus
-          />
-        </div>
-        <div className="fin-field">
-          <label htmlFor={`${id}-date`}>{t.date}</label>
-          <input
-            id={`${id}-date`}
-            type="date"
-            max={today}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            required
-          />
-        </div>
-      </div>
+    <form
+      className="fin-form fin-depot-form"
+      aria-label={t.enterPrice(p.name)}
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") close();
+      }}
+      onBlur={save.onBlur}
+      noValidate
+    >
+      <PriceFields draft={draft} />
       <p className="fin-hint">
         {t.bankPrice(p.bankList, fmtPriceE4(p.bankPriceE4), p.bankPriceDate)}
       </p>
-      <Alert messages={failure ? [`${failed}: ${problem(failure.error)}`] : []} />
+      <SaveLine save={save} failed={t.notSaved} invalid={save.stuck ? draft.invalid : undefined} />
+      <Alert messages={reset.error ? [`${t.notRemoved}: ${problem(reset.error)}`] : []} />
       <div className="fin-toolbar">
-        <Btn type="submit" size="sm" disabled={busy}>
-          {t.save}
-        </Btn>
+        <CloseButtons save={save} onDone={onDone} submit />
         {p.priceSource === "manual" && (
           <Btn
             variant="secondary"
             size="sm"
-            disabled={busy}
+            disabled={reset.isPending}
             aria-label={`${t.useBankPrice(p.bankList)}: ${p.name}`}
-            onClick={() => write(null)}
+            onClick={() => void takeBankPrice()}
           >
             {t.useBankPrice(p.bankList)}
           </Btn>
         )}
-        <Btn variant="ghost" size="sm" disabled={busy} onClick={onDone}>
-          {t.cancel}
-        </Btn>
       </div>
     </form>
   );

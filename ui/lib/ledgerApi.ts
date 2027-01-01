@@ -26,7 +26,7 @@ import type {
   DepotWatchlistUploadResponse,
   DepotWhatIf,
 } from "../../shared/ledger/depot.ts";
-import { request, sendJson } from "./http.ts";
+import { request, sendJson, storeJson } from "./http.ts";
 
 // The API of the server, below the `apiBase` that the shell passes (rule 9 of
 // rbe/orgme-contract). The server computes every aggregate (ADR-0001). This
@@ -71,7 +71,7 @@ function document<T>(url: string) {
       return stored?.value ? (JSON.parse(stored.value) as T[]) : [];
     },
     set: async (list: T[]): Promise<T[]> => {
-      await sendJson(url, "PUT", { value: JSON.stringify(list) });
+      await storeJson(url, "PUT", { value: JSON.stringify(list) });
       return list;
     },
   };
@@ -82,6 +82,8 @@ export function createLedgerApi(apiBase: string) {
   const get = <T>(path: string) => request<T>(`${api}${path}`);
   const send = <T>(method: string, path: string, body?: unknown) =>
     sendJson<T>(`${api}${path}`, method, body);
+  const store = <T>(method: string, path: string, body: unknown) =>
+    storeJson<T>(`${api}${path}`, method, body);
   /** A CSV export of the bank as its raw bytes. The server decodes and parses it. */
   const putCsv = <T>(path: string, bytes: ArrayBuffer) =>
     request<T>(`${api}${path}`, {
@@ -107,7 +109,7 @@ export function createLedgerApi(apiBase: string) {
       delete: (month: MonthKey, txId: string) =>
         send<void>("DELETE", `/tx/${month}/${encodeURIComponent(txId)}`),
       patchMeta: (month: MonthKey, txId: string, patch: Partial<Omit<TxMeta, "txId">>) =>
-        send<TxMeta>("PATCH", `/tx/${month}/meta/${encodeURIComponent(txId)}`, patch),
+        store<TxMeta>("PATCH", `/tx/${month}/meta/${encodeURIComponent(txId)}`, patch),
     },
 
     stats: {
@@ -140,7 +142,7 @@ export function createLedgerApi(apiBase: string) {
         putCsv<DepotWatchlistUploadResponse>("/depot/watchlist", bytes),
       /** Enter or replace the owner's price for a held or watched security. */
       putPrice: (isin: string, body: DepotPriceRequest) =>
-        send<DepotPriceResponse>("PUT", `/depot/prices/${encodeURIComponent(isin)}`, body),
+        store<DepotPriceResponse>("PUT", `/depot/prices/${encodeURIComponent(isin)}`, body),
       /** Remove the entered price. The price of the snapshot counts again. */
       deletePrice: (isin: string) =>
         send<void>("DELETE", `/depot/prices/${encodeURIComponent(isin)}`),
@@ -152,11 +154,11 @@ export function createLedgerApi(apiBase: string) {
       recategorize: (key: string, catId: string) =>
         send<{ ok: boolean }>("POST", "/recurring/recategorize", { key, catId }),
       reminder: (key: string, date: string | null) =>
-        send<{ ok: boolean }>("POST", "/recurring/reminder", { key, date }),
+        store<{ ok: boolean }>("POST", "/recurring/reminder", { key, date }),
       ruleFromDetection: (key: string, direction: RecurringRule["direction"] = "expense") =>
         send<RecurringRule>("POST", "/recurring/rules/from-detection", { key, direction }),
       updateRule: (rule: RecurringRule) =>
-        send<RecurringRule>("PATCH", `/recurring/rules/${rule.id}`, rule),
+        store<RecurringRule>("PATCH", `/recurring/rules/${rule.id}`, rule),
       deleteRule: (id: string) => send<void>("DELETE", `/recurring/rules/${id}`),
     },
 

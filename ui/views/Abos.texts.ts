@@ -72,8 +72,7 @@ const de = {
   bookingsOf: (name: string) => `Buchungen von ${name}`,
   close: "Schließen",
   cancel: "Abbrechen",
-  save: "Speichern",
-  saving: "Speichern…",
+  categorizing: "Kategorisiere…",
   categorizeConfirm: "Alle kategorisieren",
   categorizeNote: (count: number) =>
     count === 1
@@ -82,7 +81,9 @@ const de = {
   chooseCategory: "Kategorie wählen",
   reminderTitle: "Kündigungs-Erinnerung",
   reminderDate: "Erinnerungs-Datum",
+  dateInvalid: "Gib ein ganzes Datum ein oder leere das Feld.",
   name: "Name",
+  nameMissing: "Gib einen Namen ein.",
   expectedAmount: "Erwarteter Betrag (€)",
   amountTolerance: "Toleranz Betrag (%)",
   dateTolerance: "Toleranz Tage (±)",
@@ -172,8 +173,7 @@ export const TEXTS: Record<Language, AboTexts> = {
     bookingsOf: (name) => `Bookings of ${name}`,
     close: "Close",
     cancel: "Cancel",
-    save: "Save",
-    saving: "Saving…",
+    categorizing: "Categorising…",
     categorizeConfirm: "Categorise all",
     categorizeNote: (count) =>
       count === 1
@@ -182,7 +182,9 @@ export const TEXTS: Record<Language, AboTexts> = {
     chooseCategory: "Choose a category",
     reminderTitle: "Cancellation reminder",
     reminderDate: "Reminder date",
+    dateInvalid: "Enter a whole date or empty the field.",
     name: "Name",
+    nameMissing: "Enter a name.",
     expectedAmount: "Expected amount (€)",
     amountTolerance: "Amount tolerance (%)",
     dateTolerance: "Day tolerance (±)",

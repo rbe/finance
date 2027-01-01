@@ -1,4 +1,4 @@
-// id: ADR-0003
+// id: ADR-0003 ADR-2027-01-01-n4s
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { Category } from "../../shared/kernel/types.ts";
@@ -136,7 +136,7 @@ it("writes no rule for a new category while the rules failed to load", async () 
 
   await click("+ Neue Kategorie");
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fitness" } });
-  await click("Speichern");
+  await click("Anlegen");
   await wait();
 
   expect(rulePuts(sent)).toHaveLength(0);
@@ -232,7 +232,7 @@ it("offers no delete button for 'Sonstiges'", async () => {
 
   await click("Sonstiges bearbeiten");
 
-  await screen.findByRole("button", { name: "Speichern" });
+  await screen.findByRole("button", { name: "Fertig" });
   expect(screen.queryByRole("button", { name: /löschen/i })).not.toBeInTheDocument();
 });
 
@@ -243,6 +243,7 @@ it("deletes another category and its rule after the confirmation", async () => {
   await click("Kategorie A bearbeiten");
 
   await click("Kategorie A löschen");
+  await wait();
   expect(writes(sent, "fdv2_cats")).toHaveLength(0);
   await click("Kategorie A löschen");
 

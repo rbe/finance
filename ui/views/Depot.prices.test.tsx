@@ -1,4 +1,4 @@
-// id: ADR-0023
+// id: ADR-0023 ADR-2027-01-01-n4s
 // The view sends the price as typed and shows the server's figures, source and
 // date; it decides nothing about which price counts.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -38,8 +38,8 @@ async function openPriceForm() {
 const typePrice = (form: HTMLElement, value: string) =>
   fireEvent.change(within(form).getByLabelText("Kurs in €"), { target: { value } });
 
-const save = (form: HTMLElement) =>
-  fireEvent.click(within(form).getByRole("button", { name: "Speichern" }));
+const done = (form: HTMLElement) =>
+  fireEvent.click(within(form).getByRole("button", { name: "Fertig" }));
 
 describe("Depot view: entering prices", () => {
   it("shows an entered price with „manuell“ and its date", async () => {
@@ -67,7 +67,7 @@ describe("Depot view: entering prices", () => {
     // Only an entered price can be removed.
     expect(within(form).queryByRole("button", { name: /Kurs aus Bestand verwenden/ })).toBeNull();
     typePrice(form, "30");
-    save(form);
+    done(form);
 
     await waitFor(() => expect(priceCell()).toBe(SHOWN_MANUAL));
     const put = sent.find(({ method }) => method === "PUT");
@@ -86,13 +86,16 @@ describe("Depot view: entering prices", () => {
     renderView(<Depot />);
 
     const form = await openPriceForm();
-    typePrice(form, "12,34567");
-    save(form);
+    typePrice(form, "12,3456");
+    done(form);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Kurs nicht gespeichert: Kurs nicht lesbar",
     );
-    expect(screen.getByRole("form")).toBeInTheDocument();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(within(form).getByLabelText("Kurs in €")).toHaveValue("12,3456");
+    fireEvent.click(within(form).getByRole("button", { name: "Ohne Speichern schließen" }));
+    expect(screen.queryByRole("form")).toBeNull();
   });
 
   it("removes an entered price with DELETE and shows the snapshot's price again", async () => {
@@ -114,14 +117,52 @@ describe("Depot view: entering prices", () => {
     expect(sent.map(({ method, url }) => `${method} ${url}`)).toContain(`DELETE ${PRICE_URL}`);
   });
 
-  it("closes the form with Abbrechen and returns the focus", async () => {
+  it("stores a price without a button and keeps the form open", async () => {
+    let current = SNAPSHOT;
+    const sent = serve(() => current, {
+      [`PUT ${PRICE_URL}`]: () => {
+        current = MANUAL;
+        return { isin: "DE000TEST0A1", priceE4: 300_000, date: "2026-11-24" };
+      },
+    });
+    renderView(<Depot />);
+
+    const form = await openPriceForm();
+    typePrice(form, "30");
+    fireEvent.blur(within(form).getByLabelText("Kurs in €"));
+
+    expect(await within(form).findByText("Gespeichert.")).toBeInTheDocument();
+    expect(within(form).getByLabelText("Kurs in €")).toHaveValue("30");
+    expect(screen.getByText("30,00 €")).toBeInTheDocument();
+    expect(sent.filter(({ method }) => method === "PUT")).toHaveLength(1);
+  });
+
+  it("names a price that is none, and stays open until it is given up", async () => {
     const sent = serve(() => SNAPSHOT);
     renderView(<Depot />);
 
     const form = await openPriceForm();
-    fireEvent.click(within(form).getByRole("button", { name: "Abbrechen" }));
+    typePrice(form, "abc");
+    done(form);
+    fireEvent.click(screen.getByRole("button", { name: "Kurs für MUSTER AG eingeben" }));
 
+    expect(
+      await within(form).findByText(/Noch nicht gespeichert\. Kurs in €: Gib einen Kurs über 0/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("form")).toBeInTheDocument();
+    expect(sent.every(({ method }) => method === "GET")).toBe(true);
+    fireEvent.click(within(form).getByRole("button", { name: "Ohne Speichern schließen" }));
     expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("closes an untouched form with Fertig and returns the focus", async () => {
+    const sent = serve(() => SNAPSHOT);
+    renderView(<Depot />);
+
+    const form = await openPriceForm();
+    done(form);
+
+    await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
     expect(screen.getByRole("button", { name: "Kurs für MUSTER AG eingeben" })).toHaveFocus();
     expect(sent.every(({ method }) => method === "GET")).toBe(true);
   });

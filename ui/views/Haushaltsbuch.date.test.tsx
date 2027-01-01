@@ -1,4 +1,4 @@
-// id: ADR-0017
+// id: ADR-0017 ADR-2027-01-01-n4s
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { localDateKey } from "../../shared/kernel/dateKey.ts";
@@ -60,7 +60,7 @@ const dateField = () => screen.getByLabelText<HTMLInputElement>("Datum");
 function enter(desc: string, amount: string) {
   fireEvent.change(screen.getByLabelText("Beschreibung"), { target: { value: desc } });
   fireEvent.change(screen.getByLabelText("Betrag (€)"), { target: { value: amount } });
-  fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+  fireEvent.click(screen.getByRole("button", { name: "Buchung anlegen" }));
 }
 
 const posts = (sent: ReturnType<typeof fakeServer>) =>

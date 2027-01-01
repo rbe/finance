@@ -1,6 +1,4 @@
-// id: ADR-0001
-// id: ADR-0014
-// id: ADR-0017
+// id: ADR-0001 ADR-0014 ADR-0017 ADR-2027-01-01-n4s
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import type { Category, TransactionsStats, TxRow } from "../../shared/kernel/types.ts";
@@ -53,7 +51,7 @@ function serve(initial: TxRow[]) {
 const openForm = async () => {
   fireEvent.click(await screen.findByRole("button", { name: "+ Eintrag" }));
 };
-const save = () => fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+const create = () => fireEvent.click(screen.getByRole("button", { name: "Buchung anlegen" }));
 
 it("marks each invalid field of a new entry, focuses the first, and sends nothing", async () => {
   const sent = serve([]);
@@ -61,7 +59,7 @@ it("marks each invalid field of a new entry, focuses the first, and sends nothin
   await openForm();
   fireEvent.change(screen.getByLabelText("Betrag (€)"), { target: { value: "abc" } });
 
-  save();
+  create();
 
   const desc = screen.getByLabelText("Beschreibung");
   expect(desc).toHaveFocus();
@@ -73,11 +71,11 @@ it("marks each invalid field of a new entry, focuses the first, and sends nothin
   expect(sent.filter((r) => r.method !== "GET")).toEqual([]);
 
   fireEvent.change(desc, { target: { value: "Markt" } });
-  save();
+  create();
   expect(screen.getByLabelText("Betrag (€)")).toHaveFocus();
 });
 
-it("returns the focus to the opening button after a saved entry", async () => {
+it("returns the focus to the opening button after a new entry", async () => {
   const sent = fakeServer({
     "GET /api/stats/transactions": () => statsOf([]),
     "GET /api/kv/fdv2_cats": () => stored([]),
@@ -89,10 +87,22 @@ it("returns the focus to the opening button after a saved entry", async () => {
   fireEvent.change(screen.getByLabelText("Beschreibung"), { target: { value: "Markt" } });
   fireEvent.change(screen.getByLabelText("Betrag (€)"), { target: { value: "1,00" } });
 
-  save();
+  create();
 
   await waitFor(() => expect(screen.getByRole("button", { name: "+ Eintrag" })).toHaveFocus());
   expect(sent.filter((r) => r.method === "POST")).toHaveLength(1);
+});
+
+it("closes the new entry with Abbrechen and sends nothing", async () => {
+  const sent = serve([]);
+  renderView(<Haushaltsbuch />);
+  await openForm();
+
+  fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+
+  expect(screen.queryByLabelText("Beschreibung")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "+ Eintrag" })).toHaveFocus();
+  expect(sent.filter((r) => r.method !== "GET")).toEqual([]);
 });
 
 async function deleteRow(name: string) {

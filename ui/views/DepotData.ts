@@ -1,3 +1,4 @@
+import type { Autosave } from "@rbe/orgme-ui";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type {
@@ -38,18 +39,24 @@ export function watchedPriceOrigin(w: DepotWatchedStats): PriceOrigin {
   return w.held ? "holdings" : "watchlist";
 }
 
-/** The one row of a table whose price form is open. Closing it returns the focus. */
+/**
+ * The one row of a table whose price form is open. Closing it returns the focus.
+ * The form stays while it holds a change that is not stored.
+ */
 export function useRowEditor() {
+  const openForm = useRef<Autosave | null>(null);
   const [editingIsin, setEditingIsin] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
 
-  function toggle(isin: string, button: HTMLButtonElement) {
+  async function toggle(isin: string, button: HTMLButtonElement) {
+    // Without an open form, the row opens with the click itself.
+    if (openForm.current && !(await openForm.current.flush())) return;
     opener.current = button;
-    setEditingIsin(editingIsin === isin ? null : isin);
+    setEditingIsin((now) => (now === isin ? null : isin));
   }
   function close() {
     setEditingIsin(null);
     opener.current?.focus();
   }
-  return { editingIsin, toggle, close };
+  return { editingIsin, openForm, toggle, close };
 }

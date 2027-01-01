@@ -104,7 +104,7 @@ interface DepotPositionsProps {
 
 export function DepotPositions({ positions, totals }: DepotPositionsProps) {
   const t = useTexts(TEXTS);
-  const { editingIsin, toggle, close } = useRowEditor();
+  const { editingIsin, openForm, toggle, close } = useRowEditor();
   return (
     <>
       <Card>
@@ -118,12 +118,16 @@ export function DepotPositions({ positions, totals }: DepotPositionsProps) {
                   <PositionRow
                     p={p}
                     editing={editingIsin === p.isin}
-                    onEdit={(button) => toggle(p.isin, button)}
+                    onEdit={(button) => void toggle(p.isin, button)}
                   />
                   {editingIsin === p.isin && (
                     <tr>
                       <td colSpan={8}>
-                        <DepotPriceForm target={positionPriceTarget(p)} onDone={close} />
+                        <DepotPriceForm
+                          target={positionPriceTarget(p)}
+                          saveRef={openForm}
+                          onDone={close}
+                        />
                       </td>
                     </tr>
                   )}

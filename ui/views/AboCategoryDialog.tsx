@@ -56,7 +56,7 @@ export function AboCategoryDialog(props: AboCategoryDialogProps) {
           {t.cancel}
         </Btn>
         <Btn disabled={!chosen || pending} onClick={() => onSave(chosen)}>
-          {pending ? t.saving : t.categorizeConfirm}
+          {pending ? t.categorizing : t.categorizeConfirm}
         </Btn>
       </div>
     </AboDialog>
