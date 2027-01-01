@@ -1,7 +1,7 @@
 import type { SubsystemLanguage } from "@rbe/orgme-contract";
 import { createContext, useContext, useState } from "react";
 
-// German and English (ADR-0026 decision 10 of rbe/finanzdesk). Inside OrgMe the
+// German and English (ADR-0026 decision 10 of rbe/orgme). Inside OrgMe the
 // shell passes the language. Alone, the browser keeps the choice of the owner.
 
 export type Language = SubsystemLanguage;
