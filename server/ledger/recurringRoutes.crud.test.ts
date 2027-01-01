@@ -43,7 +43,7 @@ const TXS: Transaction[] = [
     txId: "u1",
     date: "2026-08-15",
     desc: "Beitrag Verein",
-    amountCents: -28_000,
+    amountCents: -12_300,
   },
   { txId: "r1", date: "2026-08-04", desc: "REWE Markt", amountCents: -2_350 },
 ];
@@ -54,7 +54,7 @@ const RULE_INPUT = {
   defaultCat: "family",
   match: {
     descKey: "beitrag verein",
-    expectedAmountCents: -28_000,
+    expectedAmountCents: -12_300,
     amountTolerancePct: 5,
     dateTolerance: 5,
   },
@@ -135,7 +135,7 @@ describe("recurring rule CRUD and rematch", () => {
     ["a wrong month policy", { logicalMonthPolicy: "fiscal" }, "logicalMonthPolicy invalid"],
     [
       "an amount in euros",
-      { match: { ...RULE_INPUT.match, expectedAmountCents: -280.5 } },
+      { match: { ...RULE_INPUT.match, expectedAmountCents: -123.5 } },
       "match.expectedAmountCents must be an integer number of cents",
     ],
   ])("rejects a rule with %s and stores nothing", async (_case, patch, error) => {
