@@ -26,7 +26,7 @@ Decided: nothing without the owner.
 
 ## Review
 
-`make gates` runs on the last commit before the push.
+`make gates` passed for the commit that holds the change.
 
 - security: no finding, only texts and comments changed.
 - privacy: the amounts of the tests were compared with the real files in the private repository. Uncertain ones are replaced.
@@ -34,5 +34,5 @@ Decided: nothing without the owner.
 - api-design: no finding, only texts and comments changed.
 - observability: no finding, only texts and comments changed.
 - performance: no finding, only texts and comments changed.
-- plan: proven, a search finds the earlier name nowhere.
+- plan: proven: each text names `rbe/orgme`, and a search with `git grep` finds the earlier name in no file.
 - regression: none, no behaviour changed.
