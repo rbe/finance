@@ -1,42 +1,58 @@
-import { Badge, Btn, Modal } from "@rbe/orgme-ui";
+import { Badge, Btn, Modal, leaveWhenStored, useAutosave, type Autosave } from "@rbe/orgme-ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { fmtCents } from "../../shared/kernel/format.ts";
 import type { Category, TxRow } from "../../shared/kernel/types.ts";
 import type { CatRule } from "../../shared/ledger/categorize.ts";
 import { Alert } from "../components/Alert.tsx";
+import { CloseButtons, SaveLine } from "../components/SaveLine.tsx";
 import { useTexts } from "../language.ts";
 import { useProblem } from "../lib/http.ts";
 import { DynIcon } from "../lib/icons.tsx";
 import { invalidateLedgerData, ledgerKeys, useLedgerApi } from "../lib/ledgerApi.ts";
 import { useCatRulesQuery } from "../lib/ledgerQueries.ts";
+import { useStoreWrite } from "../lib/storeWrite.ts";
 import { signClass } from "./BookingList.tsx";
 import { withKeyword } from "./CategoryRules.ts";
 import { TEXTS } from "./Haushaltsbuch.texts.ts";
 
-interface Choice {
+/** Stores the chosen category of the booking. */
+function useCategoryStore(row: TxRow) {
+  const api = useLedgerApi();
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    meta: { errorHandledLocally: true },
+    mutationFn: (catOverride: string) =>
+      api.tx.patchMeta(row.date.slice(0, 7), row.txId, { catOverride }),
+    onSuccess: () => void invalidateLedgerData(queryClient),
+  });
+  return useStoreWrite(mutateAsync);
+}
+
+interface NewKeyword {
   cat: string;
-  /** Empty means: add no keyword to the rules. */
   keyword: string;
 }
 
-function useRecategorize(row: TxRow, onDone: () => void) {
+/** Teaches the rules a keyword of a category. `false` when the category has it already. */
+function useKeywordAdd(onAdded: (keyword: string) => void) {
   const api = useLedgerApi();
   const queryClient = useQueryClient();
+  const add = useStoreWrite(async ({ cat, keyword }: NewKeyword) => {
+    const before = await api.catRules.get();
+    const next = withKeyword(before, cat, keyword);
+    if (next === before) return false;
+    await api.catRules.set(next);
+    return true;
+  });
   return useMutation({
     meta: { errorHandledLocally: true },
-    mutationFn: async (choice: Choice) => {
-      await api.tx.patchMeta(row.date.slice(0, 7), row.txId, { catOverride: choice.cat });
-      if (!choice.keyword) return;
-      await api.catRules.set(withKeyword(await api.catRules.get(), choice.cat, choice.keyword));
-    },
-    onSuccess: async () => {
-      onDone();
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ledgerKeys.catRules() }),
-        invalidateLedgerData(queryClient),
-      ]);
+    mutationFn: add,
+    onSuccess: (isNew, { keyword }) => {
+      if (!isNew) return;
+      onAdded(keyword);
+      void queryClient.invalidateQueries({ queryKey: ledgerKeys.catRules() });
     },
   });
 }
@@ -124,22 +140,52 @@ function DialogHead({ row, onClose }: { row: TxRow; onClose: () => void }) {
   );
 }
 
-function KeywordField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+interface KeywordFormProps {
+  cat: string;
+  /** The keyword belongs to a category that is stored. */
+  save: Autosave;
+}
+
+/** An action of its own: one button adds the keyword to the rules. */
+function KeywordForm({ cat, save }: KeywordFormProps) {
   const t = useTexts(TEXTS);
+  const problem = useProblem();
+  const [keyword, setKeyword] = useState("");
+  const tidy = (text: string) => text.trim().toLowerCase();
+  // The next keyword that the owner typed in the meantime stays.
+  const add = useKeywordAdd((added) => setKeyword((now) => (tidy(now) === added ? "" : now)));
+  const typed = tidy(keyword);
+  const isKnown = add.data === false && add.variables.keyword === typed;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (typed && (await save.flush())) add.mutate({ cat, keyword: typed });
+  }
+
   return (
-    <div className="fin-field">
+    <form className="fin-field" onSubmit={(event) => void submit(event)}>
       <label htmlFor="buch-recat-keyword">{t.keyword}</label>
       <input
         id="buch-recat-keyword"
-        value={value}
+        value={keyword}
         placeholder={t.keywordHint}
         aria-describedby="buch-recat-help"
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => setKeyword(e.target.value)}
       />
       <p id="buch-recat-help" className="fin-hint">
         {t.keywordHelp}
       </p>
-    </div>
+      <div>
+        <Btn type="submit" variant="secondary" size="sm" disabled={!typed || add.isPending}>
+          {t.addKeyword}
+        </Btn>
+      </div>
+      <p className="fin-hint" role="status">
+        {isKnown && t.keywordKnown}
+        {add.data && !keyword ? t.keywordAdded : ""}
+      </p>
+      <Alert messages={add.error ? [`${t.keywordFailed}: ${problem(add.error)}`] : []} />
+    </form>
   );
 }
 
@@ -149,31 +195,31 @@ interface BookingCategoryDialogProps {
   onClose: () => void;
 }
 
+/** The chosen category. It is stored as soon as it is chosen. */
+function useChosenCategory(row: TxRow) {
+  const [cat, setCat] = useState(row.cat);
+  const save = useAutosave(cat, useCategoryStore(row));
+  const { flush } = save;
+  // A click is a whole change, so nothing waits for a further one.
+  useEffect(() => void flush(), [cat, flush]);
+  return { cat, setCat, save };
+}
+
 /** Gives a booking another category and, on request, teaches the rules a keyword. */
 export function BookingCategoryDialog({ row, cats, onClose }: BookingCategoryDialogProps) {
   const t = useTexts(TEXTS);
-  const problem = useProblem();
-  const [cat, setCat] = useState(row.cat);
-  const [keyword, setKeyword] = useState("");
-  const save = useRecategorize(row, onClose);
+  const { cat, setCat, save } = useChosenCategory(row);
+  const close = () => void leaveWhenStored(save, onClose);
   return (
-    <Modal onClose={onClose} labelledBy="buch-recat-title">
+    <Modal onClose={close} labelledBy="buch-recat-title">
       <div className="fin-stack">
-        <DialogHead row={row} onClose={onClose} />
-        <Alert messages={save.error ? [`${t.saveFailed}: ${problem(save.error)}`] : []} />
+        <DialogHead row={row} onClose={close} />
         <Reasons row={row} cats={cats} />
         <CategoryPicks cats={cats} value={cat} onChange={setCat} />
-        <KeywordField value={keyword} onChange={setKeyword} />
+        <SaveLine save={save} failed={t.saveFailed} />
+        <KeywordForm cat={cat} save={save} />
         <div className="ui-modal-actions">
-          <Btn variant="ghost" size="sm" onClick={onClose}>
-            {t.cancel}
-          </Btn>
-          <Btn
-            size="sm"
-            onClick={() => save.mutate({ cat, keyword: keyword.trim().toLowerCase() })}
-          >
-            {t.save}
-          </Btn>
+          <CloseButtons save={save} onDone={onClose} />
         </div>
       </div>
     </Modal>

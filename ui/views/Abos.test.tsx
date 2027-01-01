@@ -1,5 +1,4 @@
-// id: ADR-0008
-// id: ADR-0014
+// id: ADR-0008 ADR-0014 ADR-2027-01-01-n4s
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { openPage } from "../lib/links.ts";
@@ -81,7 +80,7 @@ it("sets a reminder and deletes it", async () => {
   fireEvent.change(screen.getByLabelText("Erinnerungs-Datum"), {
     target: { value: "2026-06-30" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
   expect(screen.getByText(/Erinnerung am 01.05.2026/)).toBeInTheDocument();
@@ -94,7 +93,7 @@ it("sets a reminder and deletes it", async () => {
   ]);
 });
 
-it("saves a changed rule", async () => {
+it("stores a changed rule", async () => {
   const sent = serve();
   renderView(<Abos />);
 
@@ -106,9 +105,10 @@ it("saves a changed rule", async () => {
   fireEvent.change(screen.getByLabelText("Toleranz Tage (±)"), { target: { value: "7" } });
   fireEvent.change(screen.getByLabelText("Monatszuordnung"), { target: { value: "calendar" } });
   fireEvent.click(screen.getByLabelText("Betrag in Teilzahlungen"));
-  fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(writes(sent)).toHaveLength(1);
   expect(writes(sent)[0].body).toEqual({
     ...RULE,
     match: {
@@ -138,6 +138,19 @@ it("deletes a rule only after a second click", async () => {
   });
 });
 
+it("deletes a rule without storing a change that still waits", async () => {
+  const sent = serve();
+  renderView(<Abos />);
+
+  fireEvent.click(await button("Stream Dienst: Dauerauftrag bearbeiten (Regel vorhanden)"));
+  fireEvent.click(screen.getByRole("button", { name: "Dauerauftrag Stream Dienst löschen" }));
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Löschen von Stream Dienst bestätigen" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(writes(sent).map(({ method }) => method)).toEqual(["DELETE"]);
+});
+
 it("shows the month of the last booking in the household book", async () => {
   serve();
   renderView(<Abos />);
@@ -155,12 +168,41 @@ it("keeps the dialog open and says why a write failed", async () => {
   renderView(<Abos />, "en");
 
   fireEvent.click(await button("Stream Dienst: Set a cancellation reminder"));
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  const date = screen.getByLabelText("Reminder date");
+  fireEvent.change(date, { target: { value: "2026-06-30" } });
+  fireEvent.blur(date);
 
   const dialog = screen.getByRole("dialog", { name: "Cancellation reminder" });
   expect(await within(dialog).findByRole("alert")).toHaveTextContent(
     "Saving the reminder failed: Platte voll",
   );
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(date).toHaveValue("2026-06-30");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close without saving" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("stores a reminder without a button, and does not store a half typed year", async () => {
+  const sent = serve();
+  renderView(<Abos />);
+
+  fireEvent.click(await button("Stream Dienst: Kündigungs-Erinnerung setzen"));
+  const date = screen.getByLabelText("Erinnerungs-Datum");
+  fireEvent.change(date, { target: { value: "0002-06-30" } });
+  fireEvent.blur(date);
+  expect(
+    screen.getByText(/Noch nicht gespeichert\. Erinnerungs-Datum: Gib ein ganzes Datum/),
+  ).toBeInTheDocument();
+  expect(writes(sent)).toEqual([]);
+
+  fireEvent.change(date, { target: { value: "2026-06-30" } });
+  fireEvent.blur(date);
+
+  expect(await screen.findByText("Gespeichert.")).toBeInTheDocument();
+  expect(writes(sent).map(({ body }) => body)).toEqual([
+    { key: "stream dienst", date: "2026-06-30" },
+  ]);
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
 it("leads to the import when there is no series", async () => {
@@ -276,4 +318,22 @@ it("says that the categories did not load, and loads them again", async () => {
   broken = false;
   fireEvent.click(screen.getByRole("button", { name: "Kategorien erneut laden" }));
   await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+});
+
+it("removes a reminder that the keyboard emptied without a change event", async () => {
+  const sent = serve();
+  renderView(<Abos />);
+  fireEvent.click(await button("Stream Dienst: Kündigungs-Erinnerung setzen"));
+  const date = screen.getByLabelText<HTMLInputElement>("Erinnerungs-Datum");
+  fireEvent.change(date, { target: { value: "2026-06-30" } });
+  fireEvent.blur(date);
+  await screen.findByText("Gespeichert.");
+
+  // Chromium empties the field part by part and sends only key events.
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(date, "");
+  fireEvent.keyUp(date, { key: "Backspace" });
+  fireEvent.blur(date);
+
+  await waitFor(() => expect(writes(sent)).toHaveLength(2));
+  expect(writes(sent)[1].body).toEqual({ key: "stream dienst", date: null });
 });

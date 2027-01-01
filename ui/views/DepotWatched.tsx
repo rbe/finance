@@ -63,7 +63,7 @@ interface DepotWatchedProps {
 
 export function DepotWatched({ rows, asOf }: DepotWatchedProps) {
   const t = useTexts(TEXTS);
-  const { editingIsin, toggle, close } = useRowEditor();
+  const { editingIsin, openForm, toggle, close } = useRowEditor();
   return (
     <Card title={t.watched(asOf)}>
       <div className="ui-scroll">
@@ -76,12 +76,16 @@ export function DepotWatched({ rows, asOf }: DepotWatchedProps) {
                 <WatchedRow
                   w={w}
                   editing={editingIsin === w.isin}
-                  onEdit={(button) => toggle(w.isin, button)}
+                  onEdit={(button) => void toggle(w.isin, button)}
                 />
                 {editingIsin === w.isin && (
                   <tr>
                     <td colSpan={4}>
-                      <DepotPriceForm target={watchedPriceTarget(w)} onDone={close} />
+                      <DepotPriceForm
+                        target={watchedPriceTarget(w)}
+                        saveRef={openForm}
+                        onDone={close}
+                      />
                     </td>
                   </tr>
                 )}

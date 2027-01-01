@@ -1,4 +1,4 @@
-// id: ADR-0023
+// id: ADR-0023 ADR-2027-01-01-n4s
 // The view uploads the watchlist export of the bank as its bytes, shows the
 // server's figures per watched security, sends an entered price for a watched
 // security that is not held, and offers that security the purchase only.
@@ -105,7 +105,7 @@ describe("Depot view: watchlist", () => {
     const form = screen.getByRole("form", { name: "Kurs für BEOBACHTET AG eingeben" });
     expect(within(form).getByText(/^Kurs aus Beobachtungsliste:/)).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText("Kurs in €"), { target: { value: "44" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Speichern" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Fertig" }));
 
     await waitFor(() => expect(sent.some(({ method }) => method === "PUT")).toBe(true));
     const put = sent.find(({ method }) => method === "PUT");

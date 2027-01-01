@@ -35,6 +35,25 @@ export function sendJson<T>(url: string, method: string, body?: unknown): Promis
   });
 }
 
+// A browser refuses a larger body with keepalive. One character can need three bytes.
+const MAX_KEEPALIVE_CHARS = 20_000;
+const MAX_STORE_MS = 20_000;
+
+/**
+ * The write of a change that a form stores at once. It goes on when the page
+ * goes, and one that hangs fails, so that the owner can close the form.
+ */
+export function storeJson<T>(url: string, method: string, body: unknown): Promise<T> {
+  const text = JSON.stringify(body);
+  return request<T>(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: text,
+    keepalive: text.length <= MAX_KEEPALIVE_CHARS,
+    signal: AbortSignal.timeout(MAX_STORE_MS),
+  });
+}
+
 const de = {
   serverError: (status: number) => `Der Server meldet den Fehler ${status}.`,
   unreachable: "Der Server antwortet nicht.",

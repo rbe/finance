@@ -163,6 +163,18 @@ describe("recurring rule CRUD and rematch", () => {
     expect(next.match).toEqual({ ...rule.match, dateTolerance: 3 });
   });
 
+  it("removes the IBAN and the sum of the month when a patch empties them", async () => {
+    const rule = await createRule();
+    const patch = (match: object) => send("PATCH", `/rules/${rule.id}`, { match });
+    await patch({ counterpartyIban: "DE8", amountIsPeriodSum: true });
+
+    const res = await patch({ counterpartyIban: "", amountIsPeriodSum: false });
+
+    const next = (await res.json()) as RecurringRule;
+    expect(next.match).not.toHaveProperty("counterpartyIban");
+    expect(next.match).not.toHaveProperty("amountIsPeriodSum");
+  });
+
   it("answers 404 with the German text when a patched rule is gone", async () => {
     const res = await send("PATCH", "/rules/rule_gone", { label: "x" });
 

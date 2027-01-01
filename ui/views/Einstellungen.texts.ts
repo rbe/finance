@@ -58,7 +58,8 @@ const de = {
   neutralHint:
     "Für Umbuchungen zwischen eigenen Konten und für Darlehen. Die Buchungen bleiben in der Liste sichtbar. Eigene IBANs lassen sich als Keyword eintragen.",
   keywords: "Keywords für die Auto-Kategorisierung",
-  save: "Speichern",
+  create: "Anlegen",
+  notSaved: "Speichern fehlgeschlagen",
   cancel: "Abbrechen",
   delete: "Löschen",
   deleteNamed: (name: string) => `${name} löschen`,
@@ -121,7 +122,8 @@ export const TEXTS: Record<Language, typeof de> = {
     neutralHint:
       "For transfers between your own accounts and for loans. The bookings stay in the list. You can enter your own IBANs as keywords.",
     keywords: "Keywords for the automatic categories",
-    save: "Save",
+    create: "Add",
+    notSaved: "Not saved",
     cancel: "Cancel",
     delete: "Delete",
     deleteNamed: (name) => `Delete ${name}`,

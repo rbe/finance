@@ -13,13 +13,22 @@ export type CategoryFailure =
 function useCategoryList(cats: Category[], report: (failure: CategoryFailure | null) => void) {
   const qc = useQueryClient();
   const save = useSaveCats();
-  return function change(next: (before: Category[]) => Category[]) {
-    report(null);
-    save.mutate(next(qc.getQueryData<Category[]>(ledgerKeys.cats()) ?? cats), {
-      // The server computes the budget bars and the total from this list.
-      onSuccess: () => invalidateLedgerData(qc),
-      onError: (error) => report({ kind: "save", error }),
-    });
+  const current = () => qc.getQueryData<Category[]>(ledgerKeys.cats()) ?? cats;
+  // The server computes the budget bars and the total from this list.
+  const recount = () => invalidateLedgerData(qc);
+  return {
+    change(next: (before: Category[]) => Category[]) {
+      report(null);
+      save.mutate(next(current()), {
+        onSuccess: recount,
+        onError: (error) => report({ kind: "save", error }),
+      });
+    },
+    /** For a form that stores each change: it rejects, and the form shows why. */
+    async store(next: (before: Category[]) => Category[]) {
+      await save.mutateAsync(next(current()));
+      void recount();
+    },
   };
 }
 
@@ -57,7 +66,7 @@ export function useCategoryWrites(cats: Category[]) {
   const loaded = query.isSuccess;
   const { mutate: saveRuleList } = useSaveCatRules();
   const [failure, setFailure] = useState<CategoryFailure | null>(null);
-  const changeCats = useCategoryList(cats, setFailure);
+  const { change: changeCats, store: storeCats } = useCategoryList(cats, setFailure);
   const recategorize = useRecategorize();
   useRuleBackfill(cats, query, saveRuleList, setFailure);
 
@@ -89,6 +98,11 @@ export function useCategoryWrites(cats: Category[]) {
     changeCats((before) => before.map((old) => (old.id === cat.id ? cat : old)));
   }
 
+  /** Stores what the editor holds of one category. */
+  function storeCategory(id: string, next: (before: Category) => Category) {
+    return storeCats((before) => before.map((old) => (old.id === id ? next(old) : old)));
+  }
+
   /** `false` when nothing was deleted. The fallback category catches the rest, so it stays. */
   function deleteCategory(id: string): boolean {
     if (id === FALLBACK_CAT_ID) return false;
@@ -112,6 +126,7 @@ export function useCategoryWrites(cats: Category[]) {
     saveRules,
     addCategory,
     updateCategory,
+    storeCategory,
     deleteCategory,
   };
 }

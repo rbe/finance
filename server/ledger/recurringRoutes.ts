@@ -317,6 +317,17 @@ recurringRouter.post("/rules", (req: Request, res: Response) => {
   res.json(rule);
 });
 
+/** An emptied field of a form comes as "" or `false`, and a rule does not keep it. */
+function withoutEmptyFields(match: RecurringRule["match"]): RecurringRule["match"] {
+  return {
+    ...match,
+    counterpartyIban: match.counterpartyIban || undefined,
+    counterpartyName: match.counterpartyName || undefined,
+    descKey: match.descKey || undefined,
+    amountIsPeriodSum: match.amountIsPeriodSum || undefined,
+  };
+}
+
 /**
  * Merges `patch` into the rule `id` (never its id), saves, and binds the
  * matching bookings again. `null` when no such rule is stored.
@@ -332,7 +343,7 @@ export function updateRecurringRule(
     ...rules[idx],
     ...patch,
     id, // never let client change id
-    match: { ...rules[idx].match, ...(patch.match ?? {}) },
+    match: withoutEmptyFields({ ...rules[idx].match, ...(patch.match ?? {}) }),
   };
   rules[idx] = next;
   saveRules(rules);

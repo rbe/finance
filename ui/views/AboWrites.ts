@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { RecurringRule } from "../../shared/kernel/types.ts";
 import { invalidateLedgerData, ledgerKeys, useLedgerApi } from "../lib/ledgerApi.ts";
@@ -10,9 +10,29 @@ interface Failure {
 }
 
 interface AboWriteEvents {
-  /** A write from a dialog succeeded. */
+  /** An action of a dialog succeeded. */
   onSaved: () => void;
   onRuleCreated: (rule: RecurringRule) => void;
+}
+
+/** The rules and every figure, which a write of the page can change. */
+function reload(qc: QueryClient) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ledgerKeys.recurringRules() }),
+    invalidateLedgerData(qc),
+  ]);
+}
+
+/** The write of a dialog that stores each change. It rejects, and the dialog shows why. */
+function useAboStore<Input>(mutationFn: (input: Input) => Promise<unknown>) {
+  const qc = useQueryClient();
+  const { mutateAsync } = useMutation({
+    meta: { errorHandledLocally: true },
+    mutationFn,
+    // The change is stored with the answer. The form does not wait for the figures.
+    onSuccess: () => void reload(qc),
+  });
+  return mutateAsync;
 }
 
 /** A write that keeps its failure for the page, and reloads what it changed. */
@@ -28,10 +48,7 @@ function useAboWrite<Input, Output>(
     mutationFn,
     onMutate: () => setFailure(null),
     onSuccess: async (output: Output) => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ledgerKeys.recurringRules() }),
-        invalidateLedgerData(qc),
-      ]);
+      await reload(qc);
       then?.(output);
     },
     onError: (error) => setFailure({ action, error }),
@@ -55,7 +72,9 @@ export function useAboWrites({ onSaved, onRuleCreated }: AboWriteEvents) {
       "reminder",
       ({ key, date }: { key: string; date: string | null }) => api.recurring.reminder(key, date),
       setFailure,
-      onSaved,
+    ),
+    storeReminder: useAboStore(({ key, date }: { key: string; date: string | null }) =>
+      api.recurring.reminder(key, date),
     ),
     createRule: useAboWrite(
       "createRule",
@@ -64,7 +83,7 @@ export function useAboWrites({ onSaved, onRuleCreated }: AboWriteEvents) {
       setFailure,
       onRuleCreated,
     ),
-    saveRule: useAboWrite("saveRule", api.recurring.updateRule, setFailure, onSaved),
+    storeRule: useAboStore(api.recurring.updateRule),
     deleteRule: useAboWrite("deleteRule", api.recurring.deleteRule, setFailure, onSaved),
   };
 }

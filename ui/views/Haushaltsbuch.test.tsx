@@ -1,7 +1,4 @@
-// id: ADR-0001
-// id: ADR-0004
-// id: ADR-0014
-// id: ADR-0017
+// id: ADR-0001 ADR-0004 ADR-0014 ADR-0017 ADR-2027-01-01-n4s
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import type { Category, TransactionsStats } from "../../shared/kernel/types.ts";
@@ -163,41 +160,120 @@ async function openDialog() {
   return opener;
 }
 
-it("gives a booking another category and keeps the keyword for later", async () => {
+const chooseHome = () => fireEvent.click(screen.getByRole("button", { name: "Wohnen" }));
+const typeKeyword = (value: string) =>
+  fireEvent.change(screen.getByLabelText("Keyword für künftige Buchungen"), {
+    target: { value },
+  });
+const done = () => fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
+const methods = (sent: ReturnType<typeof serve>, method: string) =>
+  sent.filter((one) => one.method === method);
+
+it("stores the chosen category at once", async () => {
+  const sent = serve(ONE_ROW, { "PATCH /api/tx/2026-07/meta/tx-1": () => ({}) });
+  renderView(<Haushaltsbuch />);
+  const opener = await openDialog();
+
+  expect(await screen.findByText("Lebensmittel · rewe")).toBeInTheDocument();
+  chooseHome();
+
+  expect(await screen.findByText("Gespeichert.")).toBeInTheDocument();
+  expect(methods(sent, "PATCH").map(({ body }) => body)).toEqual([{ catOverride: "home" }]);
+  expect(methods(sent, "PUT")).toEqual([]);
+  done();
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(opener).toHaveFocus();
+});
+
+it("adds a keyword only with its own button", async () => {
   const sent = serve(ONE_ROW, {
     "PATCH /api/tx/2026-07/meta/tx-1": () => ({}),
     "PUT /api/kv/fdv2_cat_rules": () => ({}),
   });
   renderView(<Haushaltsbuch />);
-  const opener = await openDialog();
+  await openDialog();
+  const add = screen.getByRole("button", { name: "Keyword hinzufügen" });
+  expect(add).toBeDisabled();
 
-  expect(await screen.findByText("Lebensmittel · rewe")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Wohnen" }));
-  fireEvent.change(screen.getByLabelText("Keyword für künftige Buchungen"), {
-    target: { value: " Markt " },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+  chooseHome();
+  typeKeyword(" Markt ");
+  fireEvent.click(add);
 
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(opener).toHaveFocus();
-  expect(sent.find(({ method }) => method === "PATCH")?.body).toEqual({ catOverride: "home" });
-  expect(sent.find(({ method }) => method === "PUT")?.body).toEqual(
+  expect(await screen.findByText("Keyword hinzugefügt.")).toBeInTheDocument();
+  expect(methods(sent, "PUT")[0].body).toEqual(
     stored([
       { cat: "food", kw: ["rewe"] },
       { cat: "home", kw: ["markt"] },
     ]),
   );
+  expect(sent.filter((one) => one.method !== "GET").map(({ method }) => method)).toEqual([
+    "PATCH",
+    "PUT",
+  ]);
 });
 
-it("keeps the dialog open and says why when the category was not saved", async () => {
-  serve(ONE_ROW);
+it("keeps the keyword that the owner typed while the one before it was added", async () => {
+  let end: ((answer: object) => void) | undefined;
+  serve(ONE_ROW, {
+    "PUT /api/kv/fdv2_cat_rules": () => new Promise((resolve) => (end = resolve)),
+  });
+  renderView(<Haushaltsbuch />);
+  await openDialog();
+  typeKeyword("markt");
+  fireEvent.click(screen.getByRole("button", { name: "Keyword hinzufügen" }));
+  await waitFor(() => expect(end).toBeDefined());
+  typeKeyword("kiosk");
+  end?.({});
+
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Keyword hinzufügen" })).toBeEnabled(),
+  );
+  expect(screen.getByLabelText("Keyword für künftige Buchungen")).toHaveValue("kiosk");
+});
+
+it("says that the category already has the keyword, and sends nothing", async () => {
+  const sent = serve(ONE_ROW);
+  renderView(<Haushaltsbuch />);
+  await openDialog();
+  typeKeyword("rewe");
+  fireEvent.click(screen.getByRole("button", { name: "Keyword hinzufügen" }));
+
+  expect(await screen.findByText("Die Kategorie hat dieses Keyword schon.")).toBeInTheDocument();
+  expect(methods(sent, "PUT")).toEqual([]);
+});
+
+it("keeps the keyword and says why when it was not added", async () => {
+  serve(ONE_ROW, {
+    "PUT /api/kv/fdv2_cat_rules": () => Response.json({ error: "Platte voll" }, { status: 500 }),
+  });
   renderView(<Haushaltsbuch />);
   await openDialog();
 
-  fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+  typeKeyword("markt");
+  fireEvent.click(screen.getByRole("button", { name: "Keyword hinzufügen" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Keyword nicht hinzugefügt: Platte voll",
+  );
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByLabelText("Keyword für künftige Buchungen")).toHaveValue("markt");
+});
+
+it("keeps the dialog open after a failed write, and closes without the change", async () => {
+  serve(ONE_ROW);
+  renderView(<Haushaltsbuch />);
+  await openDialog();
+  await screen.findByRole("button", { name: "Wohnen" });
+
+  chooseHome();
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Speichern fehlgeschlagen");
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Wohnen" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(await screen.findByRole("button", { name: "Ohne Speichern schließen" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 it("says so when the keyword rules do not load", async () => {

@@ -64,9 +64,11 @@ export interface AddBooking {
   toggle: () => void;
   draft: BookingDraft;
   change: (patch: Partial<BookingDraft>) => void;
-  /** Sends the entry. With an invalid field it sends nothing and marks the field. */
+  /** Sends the new entry. With an invalid field it sends nothing and marks the field. */
   save: () => void;
-  /** The fields to mark: none before the first try to save. */
+  /** Closes the form without a new entry. */
+  cancel: () => void;
+  /** The fields to mark: none before the first try to create. */
   invalid: Invalid;
   error: Error | null;
 }
@@ -99,6 +101,11 @@ export function useAddBooking(
     save: () => {
       setTried(true);
       if (!found.desc && !found.amount) create.mutate(draft);
+    },
+    cancel: () => {
+      setTried(false);
+      setOpen(false);
+      opener.current?.focus();
     },
     invalid: tried ? found : { desc: false, amount: false },
     error: create.error,
@@ -226,8 +233,11 @@ export function BookingAddForm({ entry, cats }: { entry: AddBooking; cats: Categ
       <form ref={form} className="fin-form" onSubmit={submit}>
         <TextFields draft={entry.draft} change={entry.change} invalid={entry.invalid} />
         <ChoiceFields draft={entry.draft} change={entry.change} cats={cats} />
-        <div>
-          <Btn type="submit">{t.save}</Btn>
+        <div className="fin-toolbar">
+          <Btn type="submit">{t.createEntry}</Btn>
+          <Btn variant="ghost" onClick={entry.cancel}>
+            {t.cancel}
+          </Btn>
         </div>
       </form>
     </Card>

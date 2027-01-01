@@ -1,4 +1,4 @@
-// id: ADR-0019
+// id: ADR-0019 ADR-2027-01-01-n4s
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import type { Category } from "../../shared/kernel/types.ts";
@@ -41,7 +41,7 @@ async function savedCats(sent: SentRequest[]): Promise<Category[]> {
 const edit = async (name: string) =>
   fireEvent.click(await screen.findByRole("button", { name: `${name} bearbeiten` }));
 
-const save = () => fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+const done = () => fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
 
 it("stores neutral when the box is ticked, and hides the budget", async () => {
   const sent = serve();
@@ -51,7 +51,7 @@ it("stores neutral when the box is ticked, and hides the budget", async () => {
   expect(screen.getByLabelText("Budget/Monat (€)")).toBeInTheDocument();
   fireEvent.click(screen.getByLabelText(NEUTRAL));
   expect(screen.queryByLabelText("Budget/Monat (€)")).not.toBeInTheDocument();
-  save();
+  done();
 
   expect((await savedCats(sent)).find((c) => c.id === "food")!.neutral).toBe(true);
 });
@@ -63,7 +63,7 @@ it("keeps the flag when a neutral category is edited", async () => {
 
   expect(screen.getByLabelText(NEUTRAL)).toBeChecked();
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Eigene Konten" } });
-  save();
+  done();
 
   expect((await savedCats(sent)).find((c) => c.id === "transfer")).toMatchObject({
     label: "Eigene Konten",
@@ -77,7 +77,7 @@ it("drops the flag from the list when the box is unticked", async () => {
   await edit("Umbuchung");
 
   fireEvent.click(screen.getByLabelText(NEUTRAL));
-  save();
+  done();
 
   expect("neutral" in (await savedCats(sent)).find((c) => c.id === "transfer")!).toBe(false);
 });
