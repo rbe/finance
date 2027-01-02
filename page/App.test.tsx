@@ -1,7 +1,7 @@
 // id: ADR-0004
-import { fireEvent, render, screen, waitForElementToBeRemoved } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitForElementToBeRemoved } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { request } from "../ui/lib/http.ts";
+import { request, SIGNED_OUT_EVENT } from "../ui/lib/http.ts";
 import { fakeServer } from "../ui/testing/renderView.tsx";
 import { App } from "./App.tsx";
 
@@ -80,6 +80,8 @@ it("goes to the login service at once when Finanzen is not open yet", async () =
   vi.stubGlobal("location", { pathname: "/kat", search: "?id=food", hash: "", replace });
   render(<App />);
   await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/login?to=%2Fkat%3Fid%3Dfood"));
+  expect(screen.getByRole("status")).toHaveTextContent("wird geladen");
+  expect(screen.queryByRole("link", { name: "Anmelden" })).toBeNull();
 });
 
 it("says that the login service does not answer", async () => {
@@ -109,4 +111,18 @@ it("keeps the page when the sign-in ends, and goes on after a new one", async ()
   fireEvent.click(screen.getByRole("button", { name: "Erneut prüfen" }));
   await waitForElementToBeRemoved(link);
   expect(signOut.isConnected && signOut.closest("[inert]")).toBeNull();
+});
+
+it("ignores a late answer to an older question about the session", async () => {
+  const late = Promise.withResolvers<unknown>();
+  let questions = 0;
+  const session = () => (++questions === 2 ? late.promise : withLogin(true));
+  fakeServer({ "GET /api/session": session, ...NO_LEDGER });
+  openAt("/depot");
+  await screen.findByRole("link", { name: "Abmelden" });
+  window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  await vi.waitFor(() => expect(questions).toBe(3));
+  await act(async () => late.resolve(withLogin(false)));
+  expect(screen.queryByRole("link", { name: "Anmelden" })).toBeNull();
 });

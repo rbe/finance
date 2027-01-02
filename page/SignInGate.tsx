@@ -1,5 +1,13 @@
 import { Btn, ErrorState } from "@rbe/orgme-ui";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Language } from "../ui/language.ts";
 import { SIGNED_OUT_EVENT } from "../ui/lib/http.ts";
 import { financeQueryClient } from "../ui/lib/queryClient.ts";
@@ -11,11 +19,18 @@ const SessionContext = createContext<Session | null>(null);
 
 /**
  * The session, or null while the server has not answered. A new link in the
- * address asks again, and so does a request that the server refused.
+ * address asks again, and so does a request that the server refused. Only the
+ * answer to the newest question counts.
  */
 function useSession(): [Session | null, () => void] {
   const [session, setSession] = useState<Session | null>(null);
-  const ask = useCallback(() => void loadSession().then(setSession), []);
+  const newest = useRef(0);
+  const ask = useCallback(() => {
+    const question = ++newest.current;
+    void loadSession().then((answer) => {
+      if (question === newest.current) setSession(answer);
+    });
+  }, []);
   useEffect(() => {
     ask();
     window.addEventListener("hashchange", ask);
@@ -115,7 +130,8 @@ export function SignInGate({ language, languageSwitch, children }: SignInGatePro
   const covered = opened && !signedIn;
   const cover = useCoveredPage(covered);
   if (signedIn && !opened) setOpened(true);
-  useGoToLogin(!opened && session?.state === "signedOut" && session.login?.answers === true);
+  const goesToLogin = !opened && signedOut && session.login?.answers === true;
+  useGoToLogin(goesToLogin);
   useEffect(() => {
     // What failed without a sign-in loads again.
     if (opened && signedIn) void financeQueryClient.invalidateQueries();
@@ -132,13 +148,13 @@ export function SignInGate({ language, languageSwitch, children }: SignInGatePro
         <main ref={cover} tabIndex={-1} className="sign-in">
           <div className="sign-in-page">
             {languageSwitch}
-            {session === null && <p role="status">{t.loading}</p>}
+            {(session === null || goesToLogin) && <p role="status">{t.loading}</p>}
             {session?.state === "unreachable" && (
               <ErrorState retryLabel={t.checkAgain} onRetry={checkAgain}>
                 {t.unreachable}
               </ErrorState>
             )}
-            {signedOut && (
+            {signedOut && !goesToLogin && (
               <SignInHelp language={language} session={session} checkAgain={checkAgain} />
             )}
           </div>
