@@ -3,7 +3,7 @@
   "info": {
     "title": "Finanzen of OrgMe",
     "version": "1",
-    "description": "The ledger, the bank imports, the depot, and the statistics. Every amount is an integer number of cents. In the pod of OrgMe each route needs the token. Alone, a browser signs in with a link, and GET /health and /api/session are open."
+    "description": "The ledger, the bank imports, the depot, and the statistics. Every amount is an integer number of cents. In the pod of OrgMe each route needs the token. Alone, a browser signs in with a link or at the login service, and GET /health and /api/session are open."
   },
   "security": [
     {
@@ -49,6 +49,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -130,6 +133,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -207,6 +213,16 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "404": {
+            "description": "A login service signs the browser in, so Finanzen has no link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "A file of the ledger cannot be read or written.",
             "content": {
@@ -282,6 +298,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -355,6 +374,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -396,6 +418,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -451,6 +476,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -521,6 +549,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -577,6 +608,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -632,6 +666,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -702,6 +739,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -753,6 +793,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -833,6 +876,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -894,6 +940,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -988,6 +1037,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1049,6 +1101,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1092,6 +1147,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1161,6 +1219,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1227,6 +1288,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1296,6 +1360,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1330,6 +1397,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -1379,6 +1449,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1440,6 +1513,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -1482,6 +1558,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1539,6 +1618,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1610,6 +1692,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1652,6 +1737,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1719,6 +1807,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1760,6 +1851,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1801,6 +1895,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1861,6 +1958,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1892,6 +1992,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -1986,6 +2089,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -2057,6 +2163,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -2128,6 +2237,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -2200,6 +2312,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       },
@@ -2253,6 +2368,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/LoginServiceSilent"
           }
         }
       }
@@ -2277,6 +2395,16 @@
             }
           }
         },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "LoginServiceSilent": {
+        "description": "Finanzen runs alone with a login service, and that service does not answer.",
         "content": {
           "application/json": {
             "schema": {
@@ -3760,6 +3888,19 @@
         "properties": {
           "signedIn": {
             "type": "boolean"
+          },
+          "login": {
+            "description": "Only when a login service signs the browser in.",
+            "type": "object",
+            "required": ["address", "answers"],
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "answers": {
+                "type": "boolean"
+              }
+            }
           }
         },
         "required": ["signedIn"],

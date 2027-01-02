@@ -1,5 +1,23 @@
+/* The sign-in page (page/SignInGate.tsx). */
+
+/* No box of its own, so the layout of the page does not change. */
+.signed-in {
+  display: contents;
+}
+
+/* It lies above Finanzen and its dialogs while the sign-in has ended. */
 .sign-in {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: auto;
+  padding: 32px 16px;
+  background: var(--bg);
+  color: var(--fg);
+  outline: none; /* the page itself takes the focus, and no control */
+}
+
+.sign-in-page {
   max-width: 36rem;
   margin: 0 auto;
-  padding: 32px 16px;
 }

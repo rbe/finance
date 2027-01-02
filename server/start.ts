@@ -32,8 +32,8 @@ export async function start(
   ensureAccessToken(options.tokenFile);
   prepareLedger(options.folder);
   const { cert, key } = ensureServerCertificate(options);
-  const { tokenFile, inPod } = options;
-  const app = createApp({ version, tokenFile, inPod, page });
+  const { tokenFile, inPod, login } = options;
+  const app = createApp({ version, tokenFile, inPod, login, page });
   const server = https.createServer({ cert, key }, app).listen(options.port, options.host);
   await once(server, "listening");
   const { port } = server.address() as AddressInfo;

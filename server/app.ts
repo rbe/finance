@@ -1,8 +1,10 @@
-import { CONTRACT_VERSION, type Health } from "@rbe/orgme-contract";
+import { CONTRACT_VERSION, type Health, LOGIN_PATHS } from "@rbe/orgme-contract";
 import express, { Router } from "express";
 import type { Express, NextFunction, Request, Response } from "express";
-import { requireSignIn, requireToken } from "./access/accessGuards.ts";
-import { createSessionRouter } from "./access/sessionRoutes.ts";
+import { requireLogin, requireSignIn, requireToken } from "./access/accessGuards.ts";
+import { createLoginRouter } from "./access/loginRoutes.ts";
+import { type LoginClient, loginService } from "./access/loginService.ts";
+import { createLoginSessionRouter, createSessionRouter } from "./access/sessionRoutes.ts";
 import { ASSISTANT_PATH, assistantRouter, toolListRouter } from "./assistant/routes.ts";
 import { apiErrorHandler } from "./core/errorHandler.ts";
 import { localRequestGuard } from "./core/localRequestGuard.ts";
@@ -19,6 +21,7 @@ export interface AppParts {
   version: string;
   tokenFile: string;
   inPod: boolean;
+  login: LoginClient | null;
   page: ReadPageFile;
 }
 
@@ -47,12 +50,28 @@ function admitOrgMe(app: Express, { tokenFile, version }: AppParts): void {
   app.use(healthRouter(version));
 }
 
+const PATHS_WITH_DATA = ["/api", "/tools"];
+
+/** The own sign-in link (ADR-0004 decision 12). */
+function admitByLink(app: Express, tokenFile: string): void {
+  app.use("/api/session", createSessionRouter(tokenFile));
+  app.use(PATHS_WITH_DATA, requireSignIn(tokenFile));
+}
+
+/** The login service signs the browser in (ADR-0004 decision 13). */
+function admitByLogin(app: Express, tokenFile: string, client: LoginClient): void {
+  const service = loginService(client);
+  app.use(LOGIN_PATHS.start, createLoginRouter(service));
+  app.use("/api/session", createLoginSessionRouter(service));
+  app.use(PATHS_WITH_DATA, requireLogin(tokenFile, service));
+}
+
 /** Alone, the page and `/health` are open, and everything with data needs a sign-in. */
-function admitOwner(app: Express, { tokenFile, version }: AppParts): void {
+function admitOwner(app: Express, { tokenFile, version, login }: AppParts): void {
   app.use(localRequestGuard);
   app.use(healthRouter(version));
-  app.use("/api/session", createSessionRouter(tokenFile));
-  app.use(["/api", "/tools"], requireSignIn(tokenFile));
+  if (login === null) admitByLink(app, tokenFile);
+  else admitByLogin(app, tokenFile, login);
 }
 
 function mountRoutes(app: Express): void {

@@ -2,6 +2,9 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import {
+  LOGIN_CLIENT_DIR_VARIABLE,
+  LOGIN_SERVICE,
+  LOGIN_URL_VARIABLE,
   SUBSYSTEM_DIR_VARIABLE,
   SUBSYSTEM_PORTS,
   TLS_CERT_FILE,
@@ -9,6 +12,7 @@ import {
   TOKEN_FILE_NAME,
   TOKEN_FILE_VARIABLE,
 } from "@rbe/orgme-contract";
+import type { LoginClient } from "./access/loginService.ts";
 import { StartError } from "./startError.ts";
 
 // How Finanzen starts: alone, or in the pod of OrgMe (ADR-2026-12-31-z99).
@@ -27,6 +31,8 @@ export interface StartOptions {
   /** True in the pod: only OrgMe calls, with the token. */
   inPod: boolean;
   tokenFile: string;
+  /** The login service that signs the browser in, or null for the own sign-in link. */
+  login: LoginClient | null;
   certPath: string;
   keyPath: string;
   /** Where the browser of the owner opens Finanzen, for the sign-in link. */
@@ -55,11 +61,26 @@ Environment:
     The data folder in the pod of OrgMe. Finanzen then listens on
     127.0.0.1:${SUBSYSTEM_PORTS.finance}, and every request needs the token.
   ${TOKEN_FILE_VARIABLE}
-    The token file in the pod. Default: ${TOKEN_FILE_NAME} in the data folder.`;
+    The token file in the pod. Default: ${TOKEN_FILE_NAME} in the data folder.
+  ${LOGIN_CLIENT_DIR_VARIABLE}
+    The folder with the access to the login service (rbe/orgme-login), when
+    Finanzen runs alone. Without it, the command sign-in prints the link.
+  ${LOGIN_URL_VARIABLE}
+    The address of that service for this server.
+    Default: ${LOGIN_SERVICE.serverAddress}.`;
 
 function ownFolder(env: NodeJS.ProcessEnv): string {
   const dataHome = env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share");
   return env[DATA_DIR_VARIABLE] || path.join(dataHome, "finance");
+}
+
+function readLogin(env: NodeJS.ProcessEnv): LoginClient | null {
+  const folder = env[LOGIN_CLIENT_DIR_VARIABLE];
+  if (!folder) return null;
+  const address = env[LOGIN_URL_VARIABLE] || LOGIN_SERVICE.serverAddress;
+  if (!URL.canParse(address) || new URL(address).protocol !== "https:")
+    throw new StartError(`${LOGIN_URL_VARIABLE} is not an https address`);
+  return { folder: path.resolve(folder), address: address.replace(/\/+$/, "") };
 }
 
 function readPort(text: string): number {
@@ -98,6 +119,7 @@ export function startOptions(args: string[], env: NodeJS.ProcessEnv): StartOptio
     folder,
     inPod,
     tokenFile: path.resolve(env[TOKEN_FILE_VARIABLE] || path.join(folder, TOKEN_FILE_NAME)),
+    login: inPod ? null : readLogin(env),
     certPath: path.join(folder, TLS_CERT_FILE),
     keyPath: path.join(folder, TLS_KEY_FILE),
     address: positionals[1] ?? DEFAULT_ADDRESS,

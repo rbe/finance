@@ -1,6 +1,7 @@
 // id: ADR-0004
-import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { fireEvent, render, screen, waitForElementToBeRemoved } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { request } from "../ui/lib/http.ts";
 import { fakeServer } from "../ui/testing/renderView.tsx";
 import { App } from "./App.tsx";
 
@@ -64,4 +65,48 @@ it("changes the language of the bar and of the page", async () => {
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   expect(document.title).toBe("Category · Finance");
+});
+
+const ADDRESS = "https://localhost:8453";
+const withLogin = (signedIn: boolean, answers = true) => ({
+  signedIn,
+  login: { address: ADDRESS, answers },
+});
+
+it("goes to the login service at once when Finanzen is not open yet", async () => {
+  const replace = vi.fn();
+  fakeServer({ "GET /api/session": () => withLogin(false) });
+  window.localStorage.setItem("finance.language", "de");
+  vi.stubGlobal("location", { pathname: "/kat", search: "?id=food", hash: "", replace });
+  render(<App />);
+  await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/login?to=%2Fkat%3Fid%3Dfood"));
+});
+
+it("says that the login service does not answer", async () => {
+  fakeServer({ "GET /api/session": () => withLogin(false, false) });
+  openAt("/");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Anmeldedienst antwortet nicht");
+});
+
+it("keeps the page when the sign-in ends, and goes on after a new one", async () => {
+  let signedIn = true;
+  fakeServer({ "GET /api/session": () => withLogin(signedIn), ...NO_LEDGER });
+  openAt("/depot");
+  const signOut = await screen.findByRole("link", { name: "Abmelden" });
+  expect(signOut).toHaveAttribute("href", ADDRESS);
+
+  signedIn = false;
+  fakeServer({
+    "GET /api/session": () => withLogin(signedIn),
+    "GET /api/any": () => Response.json({ error: "Nicht angemeldet." }, { status: 401 }),
+  });
+  await expect(request("/api/any")).rejects.toThrow("Nicht angemeldet.");
+  const link = await screen.findByRole("link", { name: "Anmelden" });
+  expect([link.getAttribute("href"), link.getAttribute("target")]).toEqual(["/login", "_blank"]);
+  expect(signOut.closest("[inert]")).not.toBeNull();
+
+  signedIn = true;
+  fireEvent.click(screen.getByRole("button", { name: "Erneut prüfen" }));
+  await waitForElementToBeRemoved(link);
+  expect(signOut.isConnected && signOut.closest("[inert]")).toBeNull();
 });

@@ -15,6 +15,9 @@ export class HttpError extends Error {
   }
 }
 
+/** The page of Finanzen alone hears this event when the sign-in ended. */
+export const SIGNED_OUT_EVENT = "finance-signed-out";
+
 async function readServerMessage(answer: Response): Promise<string | null> {
   const body = (await answer.json().catch(() => null)) as { error?: unknown } | null;
   return typeof body?.error === "string" && body.error ? body.error : null;
@@ -22,6 +25,7 @@ async function readServerMessage(answer: Response): Promise<string | null> {
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const answer = await fetch(url, init);
+  if (answer.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   if (!answer.ok) throw new HttpError(answer.status, await readServerMessage(answer));
   return answer.status === 204 ? (undefined as T) : ((await answer.json()) as T);
 }

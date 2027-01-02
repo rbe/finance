@@ -9,6 +9,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | category | A name with an icon, a colour, and a monthly budget that the owner gives to bookings. | `ui/views/Einstellungen.tsx` |
 | depot | The securities of the owner at the bank, from the holdings export and the cash account. | `server/ledger/depotStats.ts` |
 | keyword rule | The words that give a booking its category at the import. | `shared/ledger/categorize.ts` |
+| login service | The program of `rbe/orgme-login` that signs the browser of the owner in, for OrgMe and each app that runs on its own. | `server/access/loginService.ts` |
 | meta entry | What the owner adds to a booking, such as a category or a note. It is in a file beside the bookings. | `server/ledger/meta.ts` |
 | neutral category | A category whose bookings are in no total, such as a transfer between own accounts. | `server/ledger/statsQueries.ts` |
 | recurring rule | The amount, day, and category that the owner states for a payment that comes again. | `shared/ledger/recurring.ts` |

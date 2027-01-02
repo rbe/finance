@@ -5,7 +5,7 @@ import { useOwnLanguage, type Language } from "../ui/language.ts";
 import { TEXTS } from "./App.texts.ts";
 import { currentPage } from "./currentPage.ts";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
-import { SignInGate } from "./SignInGate.tsx";
+import { SignInGate, SignOutLink } from "./SignInGate.tsx";
 
 /** The group of the bar with each page at /<path> on the own origin. */
 function ownGroup(language: Language) {
@@ -43,6 +43,7 @@ export function App() {
               <>
                 {languageSwitch}
                 <ThemeSwitch labels={texts.theme} />
+                <SignOutLink language={language} />
               </>
             }
           />
