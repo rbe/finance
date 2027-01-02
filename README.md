@@ -22,6 +22,8 @@ make run
 
 `make run` prints a sign-in link. Open it in your browser within 10 minutes. The certificate is self-signed, so the browser asks once. The browser stays signed in. `make sign-in` prints a new link, and `make stop` stops Finanzen.
 
+With the image of the login service [rbe/orgme-login](https://github.com/rbe/orgme-login) on your machine, `make run` starts that service too, and its link signs you in to all apps of OrgMe. The browser then asks about one more certificate, for `https://localhost:8453`. "Abmelden" in the bar opens the page of the service, where you sign out this browser or all browsers. Finanzen follows within one minute. `make stop` leaves the service running, because other apps use it too.
+
 To look around first, start it with invented bookings:
 
 ```sh
@@ -33,7 +35,7 @@ The folder `build/demo/to-import/finance` then holds bank files for the page Imp
 
 ## Your data
 
-The data is in `~/.local/share/finance`, as JSON files that only your user can read. Set `FINANCE_DIR` to use another folder. To make a backup, copy the folder. To sign out every browser, delete the file `token` in it and start Finanzen again.
+The data is in `~/.local/share/finance`, as JSON files that only your user can read. Set `FINANCE_DIR` to use another folder. To make a backup, copy the folder. Without the login service, delete the file `token` in it and start Finanzen again to sign out every browser.
 
 Inside OrgMe, the data is in the folder `finance` of the data folder of OrgMe.
 

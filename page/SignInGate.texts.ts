@@ -8,6 +8,11 @@ const de = {
   checkAgain: "Erneut prüfen",
   loading: "Finanzen wird geladen…",
   unreachable: "Finanzen antwortet nicht. Läuft „make run“?",
+  loginHint:
+    "Melde dich in einem neuen Tab an. Prüfe danach hier erneut. Was noch nicht gespeichert ist, bleibt stehen.",
+  loginOpen: "Anmelden",
+  loginSilent: "Der Anmeldedienst antwortet nicht. „make run“ im Ordner von Finanzen startet ihn.",
+  signOut: "Abmelden",
 };
 
 export const TEXTS: Record<Language, typeof de> = {
@@ -20,5 +25,10 @@ export const TEXTS: Record<Language, typeof de> = {
     checkAgain: "Check again",
     loading: "Loading Finanzen…",
     unreachable: "Finanzen does not answer. Is “make run” running?",
+    loginHint: "Sign in in a new tab. Then check again here. What is not saved yet stays.",
+    loginOpen: "Sign in",
+    loginSilent:
+      "The login service does not answer. “make run” in the folder of Finanzen starts it.",
+    signOut: "Sign out",
   },
 };

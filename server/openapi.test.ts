@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
+import type { LoginClient } from "./access/loginService.ts";
 import { createApp } from "./app.ts";
 
 interface Layer {
@@ -25,8 +26,8 @@ function routes(layers: readonly Layer[], prefix = ""): string[] {
   });
 }
 
-function routesOfApp(inPod: boolean): string[] {
-  const parts = { version: "1", tokenFile: "none", inPod, page: () => null };
+function routesOfApp(inPod: boolean, login: LoginClient | null = null): string[] {
+  const parts = { version: "1", tokenFile: "none", inPod, login, page: () => null };
   const { _router } = createApp(parts) as unknown as { _router: { stack: Layer[] } };
   return routes(_router.stack).filter((route) => route !== "get *");
 }
@@ -46,4 +47,11 @@ it("shared/openapi.json describes each route of the server, and no other", () =>
 it("the pod has every route except the sign-in", () => {
   const expected = described.filter((route) => !route.endsWith("/api/session"));
   expect([...new Set(routesOfApp(true))].sort()).toEqual(expected.sort());
+});
+
+// id: ADR-0004
+it("the login service adds only its two pages", () => {
+  const login = { folder: "none", address: "https://127.0.0.1:1" };
+  const added = ["get /login", "get /login/callback"];
+  expect([...new Set(routesOfApp(false, login))].sort()).toEqual([...described, ...added].sort());
 });

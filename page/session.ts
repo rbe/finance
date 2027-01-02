@@ -1,9 +1,17 @@
-import { SIGN_IN_FRAGMENT, type SessionState } from "../shared/accessTypes.ts";
+import {
+  SIGN_IN_FRAGMENT,
+  type LoginServiceState,
+  type SessionState,
+} from "../shared/accessTypes.ts";
 
 const SESSION_URL = "/api/session";
 
 /** `refused` means that the page was opened with a sign-in link that the server refused. */
-export type Session = "signedIn" | "signedOut" | "refused" | "unreachable";
+export interface Session {
+  state: "signedIn" | "signedOut" | "refused" | "unreachable";
+  /** Only when a login service signs the browser in. */
+  login?: LoginServiceState;
+}
 
 function codeOfAddress(): string | null {
   const fragment = window.location.hash.slice(1);
@@ -27,26 +35,34 @@ async function sendCode(code: string): Promise<boolean> {
   return answer.ok;
 }
 
-async function askSignedIn(): Promise<boolean> {
+async function askSession(): Promise<Session> {
   const answer = await fetch(SESSION_URL);
   if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
-  return ((await answer.json()) as SessionState).signedIn;
+  const { signedIn, login } = (await answer.json()) as SessionState;
+  return { state: signedIn ? "signedIn" : "signedOut", login };
 }
 
 /** Signs in with the code. A refused link does not sign out a browser that is signed in. */
 async function signIn(code: string): Promise<Session> {
   const accepted = await sendCode(code);
   clearCode();
-  return accepted || (await askSignedIn()) ? "signedIn" : "refused";
+  if (accepted) return { state: "signedIn" };
+  const session = await askSession();
+  return session.state === "signedIn" ? session : { ...session, state: "refused" };
 }
 
 /** The state of the sign-in, after it used the code of the address, if there is one. */
 export async function loadSession(): Promise<Session> {
   const code = codeOfAddress();
   try {
-    if (code !== null) return await signIn(code);
-    return (await askSignedIn()) ? "signedIn" : "signedOut";
+    return code === null ? await askSession() : await signIn(code);
   } catch {
-    return "unreachable";
+    return { state: "unreachable" };
   }
+}
+
+/** The address that signs this browser in and comes back to the page that is open. */
+export function loginAddress(): string {
+  const { pathname, search } = window.location;
+  return `/login?${new URLSearchParams({ to: pathname + search }).toString()}`;
 }

@@ -67,11 +67,25 @@ DATA_DIR = $(DEMO_PATH)/orgme/finance
 endif
 
 # run and stop come from container.mk. RUN_PREPARE is the step before the
-# start. It writes the token and prints the sign-in link that the token signs.
+# start. Without a login service it writes the token and prints the sign-in link
+# that the token signs.
 RUN_IMAGE = 1
 ADDRESS = https://127.0.0.1:$(HOST_PORT)
-RUN_ARGS = --tz=local -v "$(DATA_DIR):/data:z"
-RUN_PREPARE = mkdir -p "$(DATA_DIR)" && chmod 700 "$(DATA_DIR)" && podman run --rm --quiet $(RUN_ARGS) "$(LOCAL_IMAGE)" sign-in "$(ADDRESS)"
+RUN_ARGS = $(DATA_ARGS) $(LOGIN_ARGS)
+DATA_ARGS = --tz=local -v "$(DATA_DIR):/data:z"
+PRINT_SIGN_IN_LINK = podman run --rm --quiet $(DATA_ARGS) "$(LOCAL_IMAGE)" sign-in "$(ADDRESS)"
+RUN_PREPARE = mkdir -p "$(DATA_DIR)" && chmod 700 "$(DATA_DIR)" || exit 1; $(LOGIN_PREPARE)
+
+# With the image of the login service rbe/orgme-login, make run also starts that
+# service, prints its sign-in link, and mounts the client folder of Finanzen
+# (docs/adr/ADR-0004.md decision 13). Without the image, and on another host
+# port, Finanzen prints its own link. LOGIN_PREPARE sets the shell variable
+# login_client, which LOGIN_ARGS reads in the same recipe.
+LOGIN_IMAGE ?= localhost/orgme-login:local
+LOGIN_STATE_DIR ?= $${XDG_STATE_HOME:-$$HOME/.local/state}/orgme-login
+LOGIN_PREPARE = login_client=$$(LOGIN_IMAGE="$(LOGIN_IMAGE)" LOGIN_STATE_DIR="$(LOGIN_STATE_DIR)" sh scripts/login-service.sh "$(NAME)" "$(HOST_PORT)" 8452) || exit 1; \
+	if [ -z "$$login_client" ]; then $(PRINT_SIGN_IN_LINK) || exit 1; fi
+LOGIN_ARGS = $${login_client:+-e ORGME_LOGIN_CLIENT_DIR=/login-client -v "$$login_client:/login-client:ro,z"}
 
 # After a push to the default branch passed, the CI job release-tag tags the
 # version of this file, if it is higher than the newest v* tag.
@@ -88,7 +102,11 @@ dist: ## Build the server and the page into build/dist, without the image
 	@set -eu; $(DIST_CMD)
 
 sign-in: ## Print a new sign-in link for the browser. Finanzen must run (make run)
-	@podman exec "$(NAME)" node server/main.js sign-in "$(ADDRESS)"
+	@if podman exec "$(NAME)" sh -c 'test -n "$$ORGME_LOGIN_CLIENT_DIR"'; then \
+	  podman exec orgme-login node server/main.js sign-in --to "$(NAME)"; \
+	else \
+	  podman exec "$(NAME)" node server/main.js sign-in "$(ADDRESS)"; \
+	fi
 
 # OrgMe calls demo-data with its own DEMO_DIR.
 _demo-data: NODE_RUN_ARGS += -v "$(DEMO_PATH)":/demo:Z
