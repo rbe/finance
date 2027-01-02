@@ -43,7 +43,7 @@ When no recurring rule holds a booking any more, the booking gets the category t
 - finding, fixed: the routes read the keyword rules after they saved the recurring rule, so a failed read left half of the change.
 - finding, fixed: no test covered the end month, a second rule, and a category without a source.
 - left alone: a rematch does not clear a hidden flag of the owner.
-- gates: editorconfig, format, lint, test, integration, and coverage: see the result of `make gates` below.
+- gates: editorconfig, format, lint, test, integration, and coverage passed. `test` skipped 0 tests. `integration` says unknown, because there is no integration entry.
 - plan: proven: a released booking gets the keyword category, `recurringRoutes.test.ts`, "a booking that a rule releases gets the category of the keywords".
 - plan: proven: the category that the owner picked stays, the same tests.
 - plan: proven: a rule changes nothing when the keyword rules cannot be read, the same tests.
