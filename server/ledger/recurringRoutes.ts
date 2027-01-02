@@ -3,6 +3,8 @@ import type { Request, Response } from "express";
 import { kvGet, kvSet } from "../core/kv.ts";
 import { listTxMonths, readTxMonth } from "./tx.ts";
 import { readMetaMap, writeMetaMonth } from "./meta.ts";
+import { keywordCategory } from "../../shared/ledger/categorize.ts";
+import type { CatRule } from "../../shared/ledger/categorize.ts";
 import {
   normalizeKey,
   matchTx,
@@ -91,9 +93,40 @@ function validateRuleInput(body: Partial<RecurringRule>): string | null {
   return null;
 }
 
+/**
+ * The keyword rules. A route reads them before it saves its recurring rule,
+ * so a file that cannot be read changes nothing.
+ */
+function loadCatRules(): CatRule[] {
+  const raw = kvGet("fdv2_cat_rules");
+  const rules: unknown = raw ? JSON.parse(raw) : [];
+  if (!Array.isArray(rules)) throw new Error("fdv2_cat_rules is not a list");
+  return rules as CatRule[];
+}
+
+/**
+ * The sidecar of a booking that no recurring rule holds any more: without the
+ * binding, and with the category of the keywords in place of the category of
+ * the rule (ADR-0013 decision 9). The owner's pick stays.
+ */
+function releasedFromRule(tx: Transaction, prev: TxMeta, catRules: CatRule[]): TxMeta {
+  const next: TxMeta = { ...prev, txId: tx.txId };
+  delete next.seriesId;
+  delete next.logicalMonth;
+  if (next.catSource === "rule") {
+    next.catOverride = keywordCategory(tx, catRules);
+    next.catSource = "auto";
+  }
+  return next;
+}
+
 // ── Rematch helper: walk every month, write seriesId + logicalMonth to meta ──
 
-function rematchAllMonths(rules: RecurringRule[], onlyRuleId?: string): number {
+function rematchAllMonths(
+  rules: RecurringRule[],
+  catRules: CatRule[],
+  onlyRuleId?: string,
+): number {
   const months = listTxMonths();
   let updated = 0;
   for (const month of months) {
@@ -107,12 +140,10 @@ function rematchAllMonths(rules: RecurringRule[], onlyRuleId?: string): number {
       // and still matches, leave alone unless this is a targeted rematch.
       const m = matchTx(tx, rules);
       if (!m) {
-        if (prev?.seriesId) {
-          // rule deleted/disabled → clear sidecar binding
-          const next: TxMeta = { ...prev, txId: tx.txId };
-          delete next.seriesId;
-          delete next.logicalMonth;
-          metas.set(tx.txId, next);
+        // A rule category without a binding: its rule was deleted, or an
+        // earlier version released the booking and kept the category.
+        if (prev && (prev.seriesId || prev.catSource === "rule")) {
+          metas.set(tx.txId, releasedFromRule(tx, prev, catRules));
           updated++;
           changed = true;
         }
@@ -310,10 +341,11 @@ recurringRouter.post("/rules", (req: Request, res: Response) => {
     deduplicateStats: body.deduplicateStats ?? true,
     projectFuture: body.projectFuture ?? false,
   };
+  const catRules = loadCatRules();
   const rules = loadRules();
   rules.push(rule);
   saveRules(rules);
-  rematchAllMonths(rules, rule.id);
+  rematchAllMonths(rules, catRules, rule.id);
   res.json(rule);
 });
 
@@ -345,19 +377,26 @@ export function updateRecurringRule(
     id, // never let client change id
     match: withoutEmptyFields({ ...rules[idx].match, ...(patch.match ?? {}) }),
   };
+  const catRules = loadCatRules();
   rules[idx] = next;
   saveRules(rules);
-  rematchAllMonths(rules, id);
+  rematchAllMonths(rules, catRules, id);
   return next;
 }
 
-/** Deletes the rule `id` and clears its bindings from the sidecars; `false` when none is stored. */
+/**
+ * Deletes the rule `id` and clears its bindings from the sidecars. Each of its
+ * bookings goes to another rule that matches, or gets the category of the
+ * keywords. `false` when no such rule is stored.
+ */
 export function deleteRecurringRule(id: string): boolean {
   const rules = loadRules();
   const next = rules.filter((r) => r.id !== id);
   if (next.length === rules.length) return false;
+  const catRules = loadCatRules();
   saveRules(next);
   clearSeriesBinding(id);
+  rematchAllMonths(next, catRules, id);
   return true;
 }
 
@@ -383,7 +422,7 @@ recurringRouter.post("/rules/:id/rematch", (req: Request, res: Response) => {
   // No client caller (see `ledgerApi.recurring`) — dev/API-only, stays English.
   if (!rules.some((r) => r.id === id))
     return void res.status(404).json({ error: "rule not found" });
-  const updated = rematchAllMonths(rules, id);
+  const updated = rematchAllMonths(rules, loadCatRules(), id);
   res.json({ updated });
 });
 
@@ -464,10 +503,11 @@ export function createRuleFromDetection(
     deduplicateStats: !paidInParts,
     projectFuture: false,
   };
+  const catRules = loadCatRules();
   const rules = loadRules();
   rules.push(rule);
   saveRules(rules);
-  rematchAllMonths(rules, rule.id);
+  rematchAllMonths(rules, catRules, rule.id);
   return rule;
 }
 

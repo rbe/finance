@@ -242,6 +242,157 @@ describe("a Dauerauftrag's default category reaches its rows (ORGME-RULE-DEFAULT
   });
 });
 
+describe("a booking that a rule releases gets the category of the keywords", () => {
+  let tmpDir: string;
+  let server: Server;
+  let baseUrl: string;
+  let ruleId: string;
+
+  const booking = (txId: string, day: string): Transaction => ({
+    txId,
+    date: `${MONTH}-${day}`,
+    desc: "Beitrag Verein",
+    amountCents: -12_300,
+  });
+
+  const readMeta = () =>
+    new Map(
+      (
+        JSON.parse(fs.readFileSync(path.join(tmpDir, `meta_${MONTH}.json`), "utf8")) as TxMeta[]
+      ).map((m) => [m.txId, m]),
+    );
+
+  const send = (method: string, url: string, body?: unknown) =>
+    fetch(`${baseUrl}/api/recurring${url}`, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+  const createRule = async (defaultCat: string, dayOfMonth = 15) => {
+    const created = await send("POST", "/rules", {
+      label: "Beitrag",
+      direction: "expense",
+      defaultCat,
+      match: {
+        descKey: "beitrag verein",
+        expectedAmountCents: -12_300,
+        amountTolerancePct: 5,
+        dateTolerance: 5,
+      },
+      schedule: { kind: "monthly", dayOfMonth },
+      active: true,
+      startMonth: "2026-01",
+      logicalMonthPolicy: "calendar",
+      deduplicateStats: true,
+      projectFuture: false,
+    });
+    return ((await created.json()) as { id: string }).id;
+  };
+
+  const expectReleased = () => {
+    const meta = readMeta();
+    expect(meta.get("bound")).toEqual({ txId: "bound", catOverride: "verein", catSource: "auto" });
+    expect(meta.get("handpicked")).toEqual({
+      txId: "handpicked",
+      catOverride: "kinder",
+      catSource: "manual",
+    });
+  };
+
+  beforeEach(async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "finance-recurring-release-"));
+    ({ server, baseUrl } = await startServer(tmpDir));
+    const { kvSet } = await import("../core/kv.ts");
+    kvSet("fdv2_cat_rules", JSON.stringify([{ cat: "verein", kw: ["verein"] }]));
+    fs.writeFileSync(
+      path.join(tmpDir, `tx_${MONTH}.json`),
+      JSON.stringify([booking("bound", "15"), booking("handpicked", "14")]),
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, `meta_${MONTH}.json`),
+      JSON.stringify([
+        { txId: "handpicked", catOverride: "kinder", catSource: "manual" },
+      ] satisfies TxMeta[]),
+    );
+    ruleId = await createRule("family");
+    expect(readMeta().get("bound")).toMatchObject({ seriesId: ruleId, catOverride: "family" });
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((r) => server.close(() => r()));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("when the amount of the rule changes", async () => {
+    await send("PATCH", `/rules/${ruleId}`, { match: { expectedAmountCents: -50_000 } });
+    expectReleased();
+  });
+
+  it("when the rule is turned off", async () => {
+    await send("PATCH", `/rules/${ruleId}`, { active: false });
+    expectReleased();
+  });
+
+  it("when the rule is deleted", async () => {
+    expect((await send("DELETE", `/rules/${ruleId}`)).status).toBe(204);
+    expectReleased();
+  });
+
+  it("when the rule ends before the month of the booking", async () => {
+    await send("PATCH", `/rules/${ruleId}`, { endMonth: MONTH });
+    expect(readMeta().get("bound")).toMatchObject({ seriesId: ruleId, catOverride: "family" });
+
+    await send("PATCH", `/rules/${ruleId}`, { endMonth: "2026-07" });
+    expectReleased();
+  });
+
+  it.each(["DELETE", "PATCH"])("unless another rule matches it after a %s", async (method) => {
+    const other = await createRule("freizeit", 13);
+    expect(readMeta().get("bound")?.seriesId).toBe(ruleId);
+
+    await send(method, `/rules/${ruleId}`, method === "PATCH" ? { active: false } : undefined);
+
+    expect(readMeta().get("bound")).toMatchObject({
+      seriesId: other,
+      catOverride: "freizeit",
+      catSource: "rule",
+    });
+  });
+
+  it("but keeps a category of unknown origin", async () => {
+    const unknown: TxMeta = { txId: "bound", catOverride: "alt", seriesId: ruleId };
+    fs.writeFileSync(path.join(tmpDir, `meta_${MONTH}.json`), JSON.stringify([unknown]));
+
+    await send("DELETE", `/rules/${ruleId}`);
+
+    expect(readMeta().get("bound")).toEqual({ txId: "bound", catOverride: "alt" });
+  });
+
+  it.each(["DELETE", "PATCH"])("and a %s changes nothing without the keywords", async (method) => {
+    const { kvGet, kvSet } = await import("../core/kv.ts");
+    kvSet("fdv2_cat_rules", JSON.stringify({ broken: true }));
+    const rules = kvGet("fdv2_recurring_rules");
+
+    const res = await send(method, `/rules/${ruleId}`, method === "PATCH" ? { active: false } : {});
+
+    expect(res.status).toBe(500);
+    expect(kvGet("fdv2_recurring_rules")).toBe(rules);
+    expect(readMeta().get("bound")?.seriesId).toBe(ruleId);
+  });
+
+  it("also when an earlier version released it and kept the category of the rule", async () => {
+    await send("PATCH", `/rules/${ruleId}`, { active: false });
+    const leftOver: TxMeta = { txId: "bound", catOverride: "family", catSource: "rule" };
+    fs.writeFileSync(
+      path.join(tmpDir, `meta_${MONTH}.json`),
+      JSON.stringify([leftOver, readMeta().get("handpicked")]),
+    );
+    await send("POST", `/rules/${ruleId}/rematch`);
+    expectReleased();
+  });
+});
+
 describe("a recurring income becomes a rule from detection (ORGME-SALARY-RULES)", () => {
   let tmpDir: string;
   let server: Server;

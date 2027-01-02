@@ -1,7 +1,7 @@
 import { kvGet } from "../core/kv.ts";
 import { listTxMonths, readTxMonth } from "./tx.ts";
 import { readMetaMonth, writeMetaMonth } from "./meta.ts";
-import { autoCategory, counterpartyIban } from "../../shared/ledger/categorize.ts";
+import { keywordCategory } from "../../shared/ledger/categorize.ts";
 import type { CatRule } from "../../shared/ledger/categorize.ts";
 import type { CatSource, RecurringRule, Transaction, TxMeta } from "../../shared/kernel/types.ts";
 import { logFailure } from "../core/logFailure.ts";
@@ -30,13 +30,7 @@ export function inferCatSource(
     const rule = recurringRules.find((r) => r.id === meta.seriesId);
     if (rule && rule.defaultCat === meta.catOverride) return "rule";
   }
-  const keywordCat = autoCategory(
-    tx.desc,
-    tx._remit ?? "",
-    tx._addl,
-    catRules,
-    counterpartyIban(tx),
-  );
+  const keywordCat = keywordCategory(tx, catRules);
   return keywordCat === meta.catOverride ? "auto" : "manual";
 }
 

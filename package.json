@@ -1,6 +1,6 @@
 {
   "name": "@rbe/finance",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Finanzen of OrgMe: ledger, bank imports, depot, and statistics.",
   "type": "module",
   "license": "UNLICENSED",

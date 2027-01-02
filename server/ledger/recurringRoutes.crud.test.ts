@@ -205,11 +205,11 @@ describe("recurring rule CRUD and rematch", () => {
 
     expect(res.status).toBe(204);
     expect(JSON.parse(kvGet("fdv2_recurring_rules")!)).toEqual([]);
-    // The category stays: it is the row's own data now.
+    // No keyword names the booking, so its category is the fallback category.
     expect(readMeta().get("u1")).toEqual({
       txId: "u1",
-      catOverride: "family",
-      catSource: "rule",
+      catOverride: "other",
+      catSource: "auto",
     });
   });
 

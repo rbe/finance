@@ -92,3 +92,18 @@ export function autoCategory(
   }
   return FALLBACK_CAT_ID;
 }
+
+/** The category that the keyword rules give a booking (`catSource: "auto"`). */
+export function keywordCategory(
+  tx: {
+    desc: string;
+    amountCents: number;
+    _remit?: string;
+    _addl?: string;
+    _cdtrIban?: string;
+    _dbtrIban?: string;
+  },
+  rules: CatRule[],
+): string {
+  return autoCategory(tx.desc, tx._remit, tx._addl, rules, counterpartyIban(tx));
+}

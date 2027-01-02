@@ -1,5 +1,5 @@
 import { kvGet } from "../core/kv.ts";
-import { autoCategory, counterpartyIban } from "../../shared/ledger/categorize.ts";
+import { keywordCategory } from "../../shared/ledger/categorize.ts";
 import type { CatRule } from "../../shared/ledger/categorize.ts";
 import { chooseLogicalMonth, matchTx } from "../../shared/ledger/recurring.ts";
 import type { RecurringRule, Transaction, TxMeta } from "../../shared/kernel/types.ts";
@@ -38,13 +38,7 @@ export function loadImportRules(): ImportRules {
 export function importMetaFor(tx: Transaction, rules: ImportRules): TxMeta {
   const meta: TxMeta = {
     txId: tx.txId,
-    catOverride: autoCategory(
-      tx.desc,
-      tx._remit ?? "",
-      tx._addl,
-      rules.catRules,
-      counterpartyIban(tx),
-    ),
+    catOverride: keywordCategory(tx, rules.catRules),
     catSource: "auto",
   };
   const match = matchTx(tx, rules.recurringRules);
