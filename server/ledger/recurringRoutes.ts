@@ -3,6 +3,9 @@ import type { Request, Response } from "express";
 import { kvGet, kvSet } from "../core/kv.ts";
 import { listTxMonths, readTxMonth } from "./tx.ts";
 import { readMetaMap, writeMetaMonth } from "./meta.ts";
+import { loadImportRules } from "./importMeta.ts";
+import { keywordCategory } from "../../shared/ledger/categorize.ts";
+import type { CatRule } from "../../shared/ledger/categorize.ts";
 import {
   normalizeKey,
   matchTx,
@@ -91,10 +94,27 @@ function validateRuleInput(body: Partial<RecurringRule>): string | null {
   return null;
 }
 
+/**
+ * The sidecar of a booking that no recurring rule holds any more: without the
+ * binding, and with the category of the keywords in place of the category of
+ * the rule (ADR-0013 decision 9). The owner's pick stays.
+ */
+function releasedFromRule(tx: Transaction, prev: TxMeta, catRules: CatRule[]): TxMeta {
+  const next: TxMeta = { ...prev, txId: tx.txId };
+  delete next.seriesId;
+  delete next.logicalMonth;
+  if (next.catSource === "rule") {
+    next.catOverride = keywordCategory(tx, catRules);
+    next.catSource = "auto";
+  }
+  return next;
+}
+
 // ── Rematch helper: walk every month, write seriesId + logicalMonth to meta ──
 
 function rematchAllMonths(rules: RecurringRule[], onlyRuleId?: string): number {
   const months = listTxMonths();
+  const { catRules } = loadImportRules();
   let updated = 0;
   for (const month of months) {
     const txs = readTxMonth(month) as Transaction[];
@@ -107,12 +127,10 @@ function rematchAllMonths(rules: RecurringRule[], onlyRuleId?: string): number {
       // and still matches, leave alone unless this is a targeted rematch.
       const m = matchTx(tx, rules);
       if (!m) {
-        if (prev?.seriesId) {
-          // rule deleted/disabled → clear sidecar binding
-          const next: TxMeta = { ...prev, txId: tx.txId };
-          delete next.seriesId;
-          delete next.logicalMonth;
-          metas.set(tx.txId, next);
+        // A rule category without a binding is left from a release before
+        // the keywords gave the category back.
+        if (prev && (prev.seriesId || prev.catSource === "rule")) {
+          metas.set(tx.txId, releasedFromRule(tx, prev, catRules));
           updated++;
           changed = true;
         }
@@ -157,18 +175,17 @@ function rematchAllMonths(rules: RecurringRule[], onlyRuleId?: string): number {
 }
 
 function clearSeriesBinding(ruleId: string): void {
-  const months = listTxMonths();
-  for (const month of months) {
+  const { catRules } = loadImportRules();
+  for (const month of listTxMonths()) {
     const metas = readMetaMap(month);
     let changed = false;
-    for (const [txId, m] of metas) {
-      if (m.seriesId !== ruleId) continue;
-      const next: TxMeta = { ...m, txId };
-      delete next.seriesId;
-      delete next.logicalMonth;
+    for (const tx of readTxMonth(month) as Transaction[]) {
+      const prev = metas.get(tx.txId);
+      if (prev?.seriesId !== ruleId) continue;
+      const next = releasedFromRule(tx, prev, catRules);
       delete next.hiddenFromStats;
       delete next.hiddenReason;
-      metas.set(txId, next);
+      metas.set(tx.txId, next);
       changed = true;
     }
     if (changed) writeMetaMonth(month, [...metas.values()]);

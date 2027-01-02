@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { kvGet } from "../core/kv.ts";
 import { listTxMonths, readTxMonth } from "./tx.ts";
 import { readMetaMap, writeMetaMonth } from "./meta.ts";
-import { autoCategory, counterpartyIban } from "../../shared/ledger/categorize.ts";
+import { keywordCategory } from "../../shared/ledger/categorize.ts";
 import type { CatRule } from "../../shared/ledger/categorize.ts";
 import type { Transaction, TxMeta } from "../../shared/kernel/types.ts";
 
@@ -43,7 +43,7 @@ export function recategorizeAll(): RecategorizeResult {
         rewritten.push(prev);
         continue;
       }
-      const newCat = autoCategory(tx.desc, tx._remit ?? "", tx._addl, rules, counterpartyIban(tx));
+      const newCat = keywordCategory(tx, rules);
       if (prev?.catOverride !== newCat) {
         updated++;
         changed = true;
